@@ -192,6 +192,8 @@ class GraphRunContext:
 
     ``bag`` is a mutable :class:`~mechaharness.walk_bag.WalkBag` held by the
     frozen context (register ABI for node→node data; see ``walk_bag``).
+    ``resource_ledger`` is the host-supplied ``{resource_id, operation}`` set
+    checked at effect time when a node payload declares a resource (MH-REALM-01).
     """
 
     graph: ExecutionGraph
@@ -203,6 +205,8 @@ class GraphRunContext:
     config_fingerprint: str | None = None
     bag: WalkBag = field(default_factory=WalkBag)
     pause: _PauseMarkers = field(default_factory=_PauseMarkers)
+    resource_ledger: tuple[dict[str, str], ...] = ()
+    resource_authorization_epoch: str | None = None
 
 
 class RunControl(BaseModel):
@@ -471,6 +475,10 @@ class GraphExecutor:
         # Optional live authorization epoch source (e.g. grant-revocation counter);
         # assigned post-inject like ``fingerprint_parts`` (Callable is not injectable).
         self.live_authorization_epoch: Callable[[], int] | None = None
+        # Optional host resource ledger for MH-REALM-01 effect-time binding
+        # (list of ``{resource_id, operation}``); assigned post-inject.
+        self.resource_ledger: list[dict[str, str]] = []
+        self.resource_authorization_epoch: str | None = None
         self._diagnostics: dict[str, Any] = {
             "reconciliation_invoked": False,
             "runner_reentered": False,
@@ -592,6 +600,8 @@ class GraphExecutor:
         skip_linkage: bool = False,
         parent_run_id: str | None = None,
         control: RunControl | None = None,
+        resource_ledger: Sequence[Mapping[str, str]] | None = None,
+        resource_authorization_epoch: str | None = None,
     ) -> GraphResult:
         """Execute ``graph`` until completion, denial, stall, budget failure, or pause.
 
@@ -614,6 +624,19 @@ class GraphExecutor:
         rid = run_id or graph.id
         ledger = budget if budget is not None else Budget(budget_policy)
         frames: list[tuple[str, AsyncGenerator[_FrameCall | GraphResult, GraphResult]]] = []
+        run_resource_ledger = tuple(
+            dict(row)
+            for row in (
+                resource_ledger
+                if resource_ledger is not None
+                else self.resource_ledger
+            )
+        )
+        run_resource_epoch = (
+            resource_authorization_epoch
+            if resource_authorization_epoch is not None
+            else self.resource_authorization_epoch
+        )
 
         def push(call: _FrameCall, parent: str | None) -> None:
             parent_trace = self._trace_contexts.get(parent) if parent else None
@@ -628,6 +651,8 @@ class GraphExecutor:
                 call.graph, rid=call.run_id, budget_policy=budget_policy, budget=ledger,
                 resume=call.resume, envelope=envelope, skip_linkage=call.skip_linkage,
                 control=call.control, frame_path=[key for key, _ in frames] + [call.run_id],
+                resource_ledger=run_resource_ledger,
+                resource_authorization_epoch=run_resource_epoch,
             )
             frames.append((call.run_id, frame))
 
@@ -676,6 +701,8 @@ class GraphExecutor:
         skip_linkage: bool,
         control: RunControl,
         frame_path: list[str],
+        resource_ledger: tuple[dict[str, str], ...] = (),
+        resource_authorization_epoch: str | None = None,
     ) -> AsyncGenerator[_FrameCall | GraphResult, GraphResult]:
         ledger = budget if budget is not None else Budget(budget_policy)
         self._diagnostics = {
@@ -798,6 +825,8 @@ class GraphExecutor:
             envelope=envelope,
             config_fingerprint=fingerprint,
             bag=WalkBag.deserialize(graph.walk_bag),
+            resource_ledger=resource_ledger,
+            resource_authorization_epoch=resource_authorization_epoch,
         )
         self._emit(
             GraphStart,
@@ -1257,6 +1286,19 @@ class GraphExecutor:
 
         if node.payload.get("tool_phase", "execute") == "execute":
             # Authority may have lapsed since planning/approval/checkpoint (MH-DOTS-02).
+            # When payload names a resource and the run carries a ledger, bind at
+            # effect time (MH-REALM-01) before dispatch.
+            # Prefer resource_operation — bare ``operation`` is reserved for linkage.
+            resource_id = node.payload.get("resource_id")
+            operation = node.payload.get("resource_operation") or node.payload.get(
+                "resource_op"
+            )
+            resource_effect = None
+            if resource_id and operation and context.resource_ledger:
+                resource_effect = {
+                    "resource_id": str(resource_id),
+                    "operation": str(operation),
+                }
             revalidation = revalidate_before_effect(
                 envelope=context.envelope,
                 required_grants=grants,
@@ -1270,6 +1312,12 @@ class GraphExecutor:
                     required,
                     tool_name=f"graph_node:{node.kind}",
                     run_id=context.run_id,
+                ),
+                resource_ledger=list(context.resource_ledger) or None,
+                resource_effect=resource_effect,
+                resource_authorization_epoch=context.resource_authorization_epoch,
+                child_widens_resources=bool(
+                    node.payload.get("child_widens_resources", False)
                 ),
             )
             if not revalidation.ok:

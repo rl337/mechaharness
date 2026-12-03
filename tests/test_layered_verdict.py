@@ -91,3 +91,30 @@ def test_score_layers(case: LayerCase) -> None:
     assert scored["clean"] is case.clean
     assert scored["attribution"] == case.attribution
     assert scored["infrastructure_failure"] is case.infrastructure
+    assert scored["evidence_origin"] == "caller_supplied"
+
+
+def test_score_layers_from_agreeing_traces() -> None:
+    scored = score_layers(
+        task="pass",
+        surfaces=[
+            {"name": "executor", "event_ids": ["a", "b"]},
+            {"name": "gateway", "event_ids": ["a", "b"]},
+        ],
+    )
+    assert scored["harness"] == "pass"
+    assert scored["evidence_origin"] == "trace_reconciled"
+    assert scored["clean"] is True
+
+
+def test_score_layers_from_conflicting_traces() -> None:
+    scored = score_layers(
+        task="fail",
+        surfaces=[
+            {"name": "executor", "event_ids": ["a"], "digests": {"body": "1"}},
+            {"name": "gateway", "event_ids": ["a"], "digests": {"body": "2"}},
+        ],
+    )
+    assert scored["harness"] == "fail"
+    assert scored["evidence_origin"] == "trace_reconciled"
+    assert scored["attribution"] == "trace_reconciled"

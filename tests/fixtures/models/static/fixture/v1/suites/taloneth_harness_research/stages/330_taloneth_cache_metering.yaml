@@ -1,0 +1,46 @@
+id: taloneth_cache_metering
+suite: taloneth_harness_research
+persona: taloneth
+title: Record provider cached tokens on usage telemetry
+narrative: >
+  Taloneth starts the CLI host with family pass_through and backend mock. She
+  builds an efficiency scorecard that includes provider-reported cached_tokens
+  so cache hits are metered instead of guessed. The observation keeps
+  provider_cache_observed true only when a counter was supplied.
+implementation: >
+  Usage.cached_tokens via OpenAI wire mapping; PreparedOpenAIRequest.diagnostics
+  and efficiency_scorecard_build extra (MH-CACHE-01). Verb efficiency_scorecard_build.
+validation: >
+  Harness user_story stage 330_taloneth_cache_metering. Unit cases in
+  tests/test_usage_cached_tokens.py.
+footnotes:
+- id: insp-cache-meter
+  label: Trouble prefix-cache metering (MH-CACHE-01)
+  url: https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#request-prefix-caching
+  note: Provider cached_tokens on Usage and scorecard extras
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    efficiency_scorecard_build:
+      tokens_in: 100
+      tokens_out: 20
+      cost_usd: 0.01
+      latency_ms: 50
+      extra:
+        cached_tokens: 40
+complete:
+  expect:
+  - kind: equals
+    key: tokens_out
+    value: 20
+  - kind: equals
+    key: cached_tokens
+    value: 40.0
+  - kind: 'true'
+    key: provider_cache_observed
+cleanup: []

@@ -114,9 +114,9 @@ Stories: `fangore_delegate_guidance_thorough`, `fangore_delegate_list_bootstrap`
 
 ### `fangore_access_authority` — Grants, capability envelopes, and authority gates
 
-Persona **fangore**; execution `parallel`; 17 stage(s).
+Persona **fangore**; execution `parallel`; 18 stage(s).
 
-Stories: `fangore_admit_authority`, `fangore_capability_envelope_narrow`, `fangore_compound_grants__grant_gate_allowed`, `fangore_compound_grants__grant_gate_denied`, `fangore_human_review_pending`, `fangore_insp_auth_epoch_resume`, `fangore_insp_authority_gate`, `fangore_insp_cross_task_isolation`, `fangore_insp_denial_equivalence`, `fangore_insp_evolution_ownership_split`, `fangore_insp_execution_token`, `fangore_insp_isolation_io`, `fangore_insp_risk_autonomy`, `fangore_insp_soft_vs_hard`, `fangore_insp_state_governance`, `fangore_requirement_manifest`, `fangore_resource_effect_revalidation`
+Stories: `fangore_admit_authority`, `fangore_capability_envelope_narrow`, `fangore_compound_grants__grant_gate_allowed`, `fangore_compound_grants__grant_gate_denied`, `fangore_human_review_pending`, `fangore_insp_auth_epoch_resume`, `fangore_insp_authority_gate`, `fangore_insp_cross_task_isolation`, `fangore_insp_denial_equivalence`, `fangore_insp_evolution_ownership_split`, `fangore_insp_execution_token`, `fangore_insp_isolation_io`, `fangore_insp_risk_autonomy`, `fangore_insp_soft_vs_hard`, `fangore_insp_state_governance`, `fangore_requirement_manifest`, `fangore_resource_dispatch_bind`, `fangore_resource_effect_revalidation`
 
 ### `fangore_bag_inference_continuity` — Walk bag continuity, ContextSpec inference, snapshot inspect, and judge
 
@@ -144,9 +144,9 @@ Stories: `fangore_change_verification_host`, `fangore_change_verification_shape`
 
 ### `fangore_context_memory` — Context layers, compaction, and derived memory
 
-Persona **fangore**; execution `parallel`; 8 stage(s).
+Persona **fangore**; execution `parallel`; 9 stage(s).
 
-Stories: `fangore_context_compiler_deficit`, `fangore_context_observation_chain`, `fangore_ctx_attr_evidence_survival`, `fangore_ctx_attr_structured_tool_delivery`, `fangore_derived_memory`, `fangore_insp_context_compaction`, `fangore_insp_context_layers`, `fangore_insp_context_provider`
+Stories: `fangore_context_compiler_deficit`, `fangore_context_observation_chain`, `fangore_ctx_attr_evidence_survival`, `fangore_ctx_attr_schema_compaction`, `fangore_ctx_attr_structured_tool_delivery`, `fangore_derived_memory`, `fangore_insp_context_compaction`, `fangore_insp_context_layers`, `fangore_insp_context_provider`
 
 ### `fangore_contract_extraction` — ChangeContract extraction and gastronomic product tiling
 
@@ -282,9 +282,9 @@ Stories: `taloneth_decision_plane_shadow_compare__candidate_unavailable`, `talon
 
 ### `taloneth_harness_research` — Harness research, ablation, and promotion gates
 
-Persona **taloneth**; execution `parallel`; 31 stage(s).
+Persona **taloneth**; execution `parallel`; 33 stage(s).
 
-Stories: `taloneth_atk_research_reject`, `taloneth_cache_layout_experiment`, `taloneth_insp_component_ablation`, `taloneth_insp_correction_spec_debt`, `taloneth_insp_cross_harness_failure`, `taloneth_insp_eval_claims`, `taloneth_insp_eval_matrix`, `taloneth_insp_evaluation_outcome`, `taloneth_insp_evaluator_compose`, `taloneth_insp_experiment_dimensions`, `taloneth_insp_experiment_lineage`, `taloneth_insp_exposure_discriminative`, `taloneth_insp_gated_objective`, `taloneth_insp_harness_fingerprint`, `taloneth_insp_harness_health`, `taloneth_insp_harness_hypothesis`, `taloneth_insp_learning_export`, `taloneth_insp_objective_policy`, `taloneth_insp_recipe_evolution_loop`, `taloneth_insp_recipe_final_test_gate`, `taloneth_insp_rule_promotion`, `taloneth_insp_run_parity`, `taloneth_insp_safety_eval_recipes`, `taloneth_insp_scaffolding_retire`, `taloneth_insp_scripted_driver_replay`, `taloneth_insp_trial_reliability`, `taloneth_layered_eval`, `taloneth_memory_authority_eval`, `taloneth_promotion_evidence_gate`, `taloneth_request_prefix`, `taloneth_wire_request`
+Stories: `taloneth_atk_research_reject`, `taloneth_cache_layout_experiment`, `taloneth_cache_metering`, `taloneth_insp_component_ablation`, `taloneth_insp_correction_spec_debt`, `taloneth_insp_cross_harness_failure`, `taloneth_insp_eval_claims`, `taloneth_insp_eval_matrix`, `taloneth_insp_evaluation_outcome`, `taloneth_insp_evaluator_compose`, `taloneth_insp_experiment_dimensions`, `taloneth_insp_experiment_lineage`, `taloneth_insp_exposure_discriminative`, `taloneth_insp_gated_objective`, `taloneth_insp_harness_fingerprint`, `taloneth_insp_harness_health`, `taloneth_insp_harness_hypothesis`, `taloneth_insp_learning_export`, `taloneth_insp_objective_policy`, `taloneth_insp_recipe_evolution_loop`, `taloneth_insp_recipe_final_test_gate`, `taloneth_insp_rule_promotion`, `taloneth_insp_run_parity`, `taloneth_insp_safety_eval_recipes`, `taloneth_insp_scaffolding_retire`, `taloneth_insp_scripted_driver_replay`, `taloneth_insp_trial_reliability`, `taloneth_layered_eval`, `taloneth_memory_authority_eval`, `taloneth_promotion_evidence_gate`, `taloneth_request_prefix`, `taloneth_trace_layered_eval`, `taloneth_wire_request`
 
 ## Nubble's stories
 
@@ -1462,6 +1462,22 @@ Harness `user_story` drives `context_evidence_survival` with deterministic id li
 
 1. [Trouble TR-20261029-CONTEXT-ATTRITION](https://rl337.org/trouble/posts/2115618251023536321.html) — Evidence survival across graph boundaries
 2. [Context Is a Pipeline, Not a Window (arXiv:2610.36114)](https://arxiv.org/abs/2610.36114) — Produced vs delivered vs transferred metrics
+
+### `fangore_ctx_attr_schema_compaction` — Distill structured tool JSON without silent field loss
+
+Fangore starts the CLI host with family pass_through and backend mock. He runs staged compaction on a tool-role message whose JSON carries a late required field. Under a tight distill budget the helper discloses a structured_deficit instead of presenting broken JSON as success.
+
+#### Implementation
+
+DefaultStagedCompaction uses deliver_structured_tool_content for tool-role JSON (MH-CTX-ATTR-01). Product verb context_compaction_staged with required_fields.
+
+#### Validation
+
+Harness user_story stage 090_fangore_ctx_attr_schema_compaction. Unit cases in tests/test_structured_tool_delivery.py.
+
+#### Footnotes
+
+1. [Trouble context attrition schema distill (MH-CTX-ATTR-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#context-attrition) — Schema-aware distill in DefaultStagedCompaction
 
 ### `fangore_ctx_attr_structured_tool_delivery` — Disclose structured tool truncation instead of silent JSON slices
 
@@ -4062,6 +4078,22 @@ Harness user_story stage 170_fangore_requirement_manifest drives requirement_man
 
 1. [Trouble requirement integrity (MH-REQ-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#trace-and-requirement-integrity) — Source-anchored requirements; retrieval cannot rewrite the manifest
 
+### `fangore_resource_dispatch_bind` — Deny graph effects that miss the resource ledger
+
+Fangore starts the CLI host with family pass_through and backend mock. He runs a two-node graph under a ledger that only allows edit on repo:acme/widget. The widget node succeeds. The evil-repo node fails revalidation with a resource_scope reason before dispatch, so the runner never executes it.
+
+#### Implementation
+
+GraphExecutor.run(resource_ledger=...) threads into revalidate_before_effect with node.payload resource_id/operation (MH-REALM-01). CliInstrumentor verb resource_dispatch_bind exercises the live executor path.
+
+#### Validation
+
+Harness user_story stage 180_fangore_resource_dispatch_bind. Unit coverage in tests/test_effect_revalidation.py::test_executor_binds_resource_identity_at_effect_time.
+
+#### Footnotes
+
+1. [Trouble resource dispatch bind (MH-REALM-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#resource-scope-and-memory) — Live GraphExecutor effect-time resource binding
+
 ### `fangore_resource_effect_revalidation` — Revalidate resource identity before an effect lands
 
 Fangore starts the CLI host with family pass_through and backend mock. His ledger allows edit on repo:acme/widget and read on object:X at epoch e1. He revalidates four proposed effects: the widget edit is allowed, an evil repo edit is denied as unknown, a write on object:X misses the permitted operation, and a child envelope that widens resources is refused. gate_status is evaluated against the supplied ledger; this walk still does not dispatch effects.
@@ -4479,6 +4511,22 @@ Covers: CTX-09.
 #### Validation
 
 Harness `user_story` drives product verb(s) with environment `pass_through`/`mock`; hard expects on declared observation keys.
+
+### `taloneth_cache_metering` — Record provider cached tokens on usage telemetry
+
+Taloneth starts the CLI host with family pass_through and backend mock. She builds an efficiency scorecard that includes provider-reported cached_tokens so cache hits are metered instead of guessed. The observation keeps provider_cache_observed true only when a counter was supplied.
+
+#### Implementation
+
+Usage.cached_tokens via OpenAI wire mapping; PreparedOpenAIRequest.diagnostics and efficiency_scorecard_build extra (MH-CACHE-01). Verb efficiency_scorecard_build.
+
+#### Validation
+
+Harness user_story stage 330_taloneth_cache_metering. Unit cases in tests/test_usage_cached_tokens.py.
+
+#### Footnotes
+
+1. [Trouble prefix-cache metering (MH-CACHE-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#request-prefix-caching) — Provider cached_tokens on Usage and scorecard extras
 
 ### `taloneth_decision_plane_shadow_compare__candidate_unavailable` — Compare shadowed decision-plane answers before promotion (candidate_unavailable)
 
@@ -5040,6 +5088,22 @@ Covers: JDG wire map (System One).
 #### Validation
 
 Harness `cli` scenario `billing_allow.yaml` on `systemone/laya` cassette: hard `route_selected`, `verdict`, `answer_count`. Live (`MECHA_STORY_BACKEND=live` + `MECHA_JUDGE_*`): same scenario via `SystemOneJudgeProvider` (cassette-exact token softens; behavioral expects hard).
+
+### `taloneth_trace_layered_eval` — Score harness fidelity from reconciled traces
+
+Taloneth starts the CLI host with family pass_through and backend mock. She supplies independent executor and gateway observation surfaces to layered_eval. When the surfaces agree, harness fidelity passes with evidence_origin trace_reconciled. When digests conflict, harness fails and attribution is trace_reconciled rather than a caller boolean.
+
+#### Implementation
+
+score_layers(..., surfaces=...) and harness_fidelity_from_traces in mechaharness.layered_verdict, exposed as layered_eval. Extends taloneth_layered_eval for Trouble MH-TRACE-01 trace-backed scoring.
+
+#### Validation
+
+Harness user_story stage 320_taloneth_trace_layered_eval drives layered_eval. Unit cases in tests/test_layered_verdict.py cover agree and conflict.
+
+#### Footnotes
+
+1. [Trouble trace fidelity (MH-TRACE-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#trace-and-requirement-integrity) — Harness fidelity from reconcile_traces, not caller_asserted
 
 ### `taloneth_validator_qualification` — Qualify validators before they gate completion
 

@@ -1,0 +1,53 @@
+id: fangore_resource_dispatch_bind
+suite: fangore_access_authority
+persona: fangore
+title: Deny graph effects that miss the resource ledger
+narrative: >
+  Fangore starts the CLI host with family pass_through and backend mock. He
+  runs a two-node graph under a ledger that only allows edit on repo:acme/widget.
+  The widget node succeeds. The evil-repo node fails revalidation with a
+  resource_scope reason before dispatch, so the runner never executes it.
+implementation: >
+  GraphExecutor.run(resource_ledger=...) threads into revalidate_before_effect
+  with node.payload resource_id/operation (MH-REALM-01). CliInstrumentor verb
+  resource_dispatch_bind exercises the live executor path.
+validation: >
+  Harness user_story stage 180_fangore_resource_dispatch_bind. Unit coverage in
+  tests/test_effect_revalidation.py::test_executor_binds_resource_identity_at_effect_time.
+footnotes:
+- id: insp-realm-dispatch
+  label: Trouble resource dispatch bind (MH-REALM-01)
+  url: https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#resource-scope-and-memory
+  note: Live GraphExecutor effect-time resource binding
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    resource_dispatch_bind:
+      resource_ledger:
+      - resource_id: repo:acme/widget
+        operation: edit
+      resource_authorization_epoch: e1
+      nodes:
+      - id: ok
+        resource_id: repo:acme/widget
+        operation: edit
+      - id: bad
+        resource_id: repo:evil/other
+        operation: edit
+complete:
+  expect:
+  - kind: equals
+    key: ok_ran
+    value: true
+  - kind: equals
+    key: bad_ran
+    value: false
+  - kind: contains
+    key: bad_error
+    value: resource_scope
+cleanup: []

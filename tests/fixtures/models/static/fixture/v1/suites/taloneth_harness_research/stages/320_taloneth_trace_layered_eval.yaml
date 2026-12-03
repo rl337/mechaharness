@@ -1,0 +1,68 @@
+id: taloneth_trace_layered_eval
+suite: taloneth_harness_research
+persona: taloneth
+title: Score harness fidelity from reconciled traces
+narrative: >
+  Taloneth starts the CLI host with family pass_through and backend mock. She
+  supplies independent executor and gateway observation surfaces to layered_eval.
+  When the surfaces agree, harness fidelity passes with evidence_origin
+  trace_reconciled. When digests conflict, harness fails and attribution is
+  trace_reconciled rather than a caller boolean.
+implementation: >
+  score_layers(..., surfaces=...) and harness_fidelity_from_traces in
+  mechaharness.layered_verdict, exposed as layered_eval. Extends
+  taloneth_layered_eval for Trouble MH-TRACE-01 trace-backed scoring.
+validation: >
+  Harness user_story stage 320_taloneth_trace_layered_eval drives layered_eval.
+  Unit cases in tests/test_layered_verdict.py cover agree and conflict.
+footnotes:
+- id: insp-trace-runtime
+  label: Trouble trace fidelity (MH-TRACE-01)
+  url: https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#trace-and-requirement-integrity
+  note: Harness fidelity from reconcile_traces, not caller_asserted
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    layered_eval:
+      cases:
+      - name: agree
+        task: pass
+        surfaces:
+        - name: executor
+          event_ids: [a, b]
+        - name: gateway
+          event_ids: [a, b]
+      - name: conflict
+        task: fail
+        surfaces:
+        - name: executor
+          event_ids: [a]
+          digests: {body: "1"}
+        - name: gateway
+          event_ids: [a]
+          digests: {body: "2"}
+complete:
+  expect:
+  - kind: equals
+    key: agree_harness
+    value: pass
+  - kind: equals
+    key: agree_evidence_origin
+    value: trace_reconciled
+  - kind: 'true'
+    key: agree_clean
+  - kind: equals
+    key: conflict_harness
+    value: fail
+  - kind: equals
+    key: conflict_attribution
+    value: trace_reconciled
+  - kind: equals
+    key: evidence_origin
+    value: trace_reconciled
+cleanup: []

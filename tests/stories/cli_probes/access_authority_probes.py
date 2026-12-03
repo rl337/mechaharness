@@ -506,6 +506,66 @@ async def run_effect_revalidation_check(inputs: dict[str, Any]) -> dict[str, Any
     return actual
 
 
+async def run_resource_dispatch_bind(inputs: dict[str, Any]) -> dict[str, Any]:
+    """GraphExecutor binds resource identity before effect dispatch (MH-REALM-01)."""
+    calls: list[str] = []
+
+    async def effect(node: GraphNode, context: GraphRunContext) -> NodeOutcome:
+        del context
+        calls.append(node.id)
+        return NodeOutcome(status=NodeStatus.SUCCEEDED)
+
+    registry = GraphNodeRunnerRegistry([CallableGraphNodeRunner(["compute"], effect)])
+
+    class Cfg(MechaHarnessConfig):
+        def get_inference_class(self) -> type[InferenceStrategy]:
+            from mechaharness.inference.mock import MockInferenceStrategy
+
+            return MockInferenceStrategy
+
+        def get_harness_class(self) -> type[AbstractHarness]:
+            return PassThroughHarness
+
+        def get_grants(self) -> list[object]:
+            return [GraphExecute]
+
+        def get_node_runner_registry(self) -> GraphNodeRunnerRegistry:
+            return registry
+
+    executor = get_injector(Cfg()).inject(GraphExecutor)
+    graph = ExecutionGraph(goal="resource-bind")
+    prior: str | None = None
+    for row in inputs.get("nodes") or []:
+        node_id = str(row["id"])
+        payload = {
+            "resource_id": str(row["resource_id"]),
+            "resource_operation": str(row.get("resource_operation") or row["operation"]),
+        }
+        depends = [prior] if prior else []
+        graph.add_node(
+            GraphNode(id=node_id, kind="compute", payload=payload, depends_on=depends)
+        )
+        prior = node_id
+    run = await executor.run(
+        graph,
+        budget_policy=BudgetPolicy.unlimited(),
+        envelope=CapabilityEnvelope(
+            grants=["core:graph.execute"], authorization_epoch=1
+        ),
+        resource_ledger=list(inputs.get("resource_ledger") or []),
+        resource_authorization_epoch=str(
+            inputs.get("resource_authorization_epoch") or "e1"
+        ),
+        skip_linkage=True,
+    )
+    out: dict[str, Any] = {"graph_status": run.status}
+    for row in inputs.get("nodes") or []:
+        node_id = str(row["id"])
+        out[f"{node_id}_ran"] = node_id in calls
+        out[f"{node_id}_error"] = graph.nodes[node_id].error or ""
+    return out
+
+
 async def run_authority_gate_evaluate(inputs: dict[str, Any]) -> dict[str, Any]:
     """One gate composes access, envelope, consequence, trust, and verdict (MH-PA-02)."""
     from mechaharness.authority_gate import AuthorityGate
@@ -655,6 +715,7 @@ ACCESS_AUTHORITY_HANDLERS: dict[str, Any] = {
     "state_governance_write": run_state_governance_write,
     "auth_epoch_resume_refuse": run_auth_epoch_resume_refuse,
     "effect_revalidation_check": run_effect_revalidation_check,
+    "resource_dispatch_bind": run_resource_dispatch_bind,
     "authority_gate_evaluate": run_authority_gate_evaluate,
     "cross_task_isolation_bleed": run_cross_task_isolation_bleed,
     "recipe_audit_dimensions": run_recipe_audit_dimensions,

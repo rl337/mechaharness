@@ -105,13 +105,43 @@ def _wire_tool_calls_to_domain(calls: list[OpenAIToolCall] | None) -> list[ToolC
 
 
 def _wire_usage_to_domain(usage: OpenAIUsage | None) -> Usage:
-    """Always return a Usage object (matches prior strategy behavior)."""
+    """Always return a Usage object (matches prior strategy behavior).
+
+    Cached prompt tokens are lifted from ``prompt_tokens_details.cached_tokens``
+    or a top-level ``cached_tokens`` field when providers report them.
+    """
     if usage is None:
         return Usage()
+    cached: int | None = None
+    details = getattr(usage, "prompt_tokens_details", None)
+    if isinstance(details, dict) and details.get("cached_tokens") is not None:
+        try:
+            cached = int(details["cached_tokens"])
+        except (TypeError, ValueError):
+            cached = None
+    elif getattr(usage, "cached_tokens", None) is not None:
+        try:
+            cached = int(usage.cached_tokens)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            cached = None
+    else:
+        extra = usage.model_extra or {}
+        details_extra = extra.get("prompt_tokens_details")
+        if isinstance(details_extra, dict) and details_extra.get("cached_tokens") is not None:
+            try:
+                cached = int(details_extra["cached_tokens"])
+            except (TypeError, ValueError):
+                cached = None
+        elif extra.get("cached_tokens") is not None:
+            try:
+                cached = int(extra["cached_tokens"])
+            except (TypeError, ValueError):
+                cached = None
     return Usage(
         prompt_tokens=usage.prompt_tokens,
         completion_tokens=usage.completion_tokens,
         total_tokens=usage.total_tokens,
+        cached_tokens=cached,
     )
 
 

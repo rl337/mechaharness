@@ -134,6 +134,14 @@
     {
       "story": "taloneth_memory_authority_eval",
       "scenario": "310_taloneth_memory_authority_eval"
+    },
+    {
+      "story": "taloneth_trace_layered_eval",
+      "scenario": "320_taloneth_trace_layered_eval"
+    },
+    {
+      "story": "taloneth_cache_metering",
+      "scenario": "330_taloneth_cache_metering"
     }
   ]
 }

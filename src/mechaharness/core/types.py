@@ -79,14 +79,19 @@ class Usage(BaseModel):
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     total_tokens: int | None = None
+    # Provider prompt-cache hits when the adapter observes them (MH-CACHE-01).
+    cached_tokens: int | None = None
 
     def event_payload(self) -> dict[str, int]:
         """Integer usage for ``core:inference`` payloads (missing → 0)."""
-        return {
+        payload = {
             "prompt_tokens": int(self.prompt_tokens or 0),
             "completion_tokens": int(self.completion_tokens or 0),
             "total_tokens": int(self.total_tokens or 0),
         }
+        if self.cached_tokens is not None:
+            payload["cached_tokens"] = int(self.cached_tokens)
+        return payload
 
     @classmethod
     def for_event(cls, usage: Usage | None) -> dict[str, int]:

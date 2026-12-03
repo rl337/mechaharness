@@ -42,6 +42,10 @@
     {
       "story": "fangore_ctx_attr_evidence_survival",
       "scenario": "080_fangore_ctx_attr_evidence_survival"
+    },
+    {
+      "story": "fangore_ctx_attr_schema_compaction",
+      "scenario": "090_fangore_ctx_attr_schema_compaction"
     }
   ]
 }

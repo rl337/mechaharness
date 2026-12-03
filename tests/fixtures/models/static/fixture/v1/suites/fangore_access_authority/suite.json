@@ -78,6 +78,10 @@
     {
       "story": "fangore_requirement_manifest",
       "scenario": "170_fangore_requirement_manifest"
+    },
+    {
+      "story": "fangore_resource_dispatch_bind",
+      "scenario": "180_fangore_resource_dispatch_bind"
     }
   ]
 }

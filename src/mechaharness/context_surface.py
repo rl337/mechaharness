@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -209,84 +208,31 @@ def run_context_layers_project(inputs: dict[str, Any]) -> dict[str, Any]:
 
 
 def run_context_compaction_staged(inputs: dict[str, Any]) -> dict[str, Any]:
-    result = DefaultStagedCompaction().compact(
-        CompactionInput(messages=list(inputs.get("messages") or []))
-    )
-    return {"discarded_classes": result.discarded_classes}
+    kwargs: dict[str, Any] = {"messages": list(inputs.get("messages") or [])}
+    if inputs.get("required_fields") is not None:
+        kwargs["required_fields"] = [str(f) for f in inputs["required_fields"]]
+    if inputs.get("distill_max_chars") is not None:
+        kwargs["distill_max_chars"] = int(inputs["distill_max_chars"])
+    if inputs.get("max_messages") is not None:
+        kwargs["max_messages"] = int(inputs["max_messages"])
+    result = DefaultStagedCompaction().compact(CompactionInput(**kwargs))
+    return {
+        "discarded_classes": result.discarded_classes,
+        "structured_deficits": result.provenance.get("structured_deficits") or [],
+    }
 
 
 def run_context_structured_tool_delivery(inputs: dict[str, Any]) -> dict[str, Any]:
-    """S1 produced→delivered check for structured tool evidence (MH-CTX-ATTR-01).
+    """S1 produced→delivered check for structured tool evidence (MH-CTX-ATTR-01)."""
+    from mechaharness.structured_tool_delivery import deliver_structured_tool_content
 
-    Applies a character budget the same way distill truncation does, then
-    fail-closes: invalid JSON after truncation is a disclosed deficit, never a
-    silent success. Required fields missing from a valid delivery are named.
-    """
-    produced = inputs.get("produced")
-    required_fields = [str(f) for f in (inputs.get("required_fields") or [])]
-    max_chars = inputs.get("max_chars")
-    observation_id = str(inputs.get("observation_id") or "obs:synthetic")
-    structured = bool(inputs.get("structured", True))
-
-    if isinstance(produced, (dict, list)):
-        produced_text = json.dumps(produced, separators=(",", ":"), ensure_ascii=False)
-    else:
-        produced_text = str(produced if produced is not None else "")
-
-    truncated = False
-    delivered_text = produced_text
-    budget = int(max_chars) if max_chars is not None else None
-    if budget is not None and len(produced_text) > budget:
-        # Match DefaultStagedCompaction distill: hard prefix + ellipsis.
-        delivered_text = produced_text[:budget] + "…"
-        truncated = True
-
-    omitted_fields: list[str] = []
-    payload_valid: bool | None = None
-    deficit = False
-    incomplete = False
-    silent_truncate = False
-
-    if structured:
-        try:
-            delivered_obj = json.loads(delivered_text)
-            payload_valid = True
-            if isinstance(delivered_obj, dict):
-                for field in required_fields:
-                    if field not in delivered_obj:
-                        omitted_fields.append(field)
-            elif required_fields:
-                omitted_fields.extend(required_fields)
-            if omitted_fields:
-                deficit = True
-                incomplete = True
-        except json.JSONDecodeError:
-            payload_valid = False
-            deficit = True
-            incomplete = True
-            omitted_fields = list(required_fields)
-            # Truncation that breaks JSON is disclosed, not silent.
-            silent_truncate = False
-    else:
-        payload_valid = None
-        if truncated:
-            # Plain text may truncate; still record it as an explicit reduction.
-            incomplete = True
-
-    delivery_ok = (not deficit) and (payload_valid is not False)
-    return {
-        "observation_id": observation_id,
-        "produced_chars": len(produced_text),
-        "delivered_chars": len(delivered_text),
-        "delivered_content": delivered_text,
-        "truncated": truncated,
-        "payload_valid": payload_valid,
-        "omitted_fields": omitted_fields,
-        "deficit": deficit,
-        "incomplete": incomplete,
-        "silent_truncate": silent_truncate,
-        "delivery_ok": delivery_ok,
-    }
+    return deliver_structured_tool_content(
+        inputs.get("produced"),
+        required_fields=[str(f) for f in (inputs.get("required_fields") or [])],
+        max_chars=int(inputs["max_chars"]) if inputs.get("max_chars") is not None else None,
+        observation_id=str(inputs.get("observation_id") or "obs:synthetic"),
+        structured=bool(inputs.get("structured", True)),
+    )
 
 
 def run_context_evidence_survival(inputs: dict[str, Any]) -> dict[str, Any]:
