@@ -30,6 +30,10 @@
     {
       "story": "fangore_gastronomic_comparison_live_status",
       "scenario": "020_fangore_gastronomic_comparison_live_status"
+    },
+    {
+      "story": "fangore_compute_parity",
+      "scenario": "025_fangore_compute_parity"
     }
   ]
 }

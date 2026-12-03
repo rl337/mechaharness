@@ -1,0 +1,59 @@
+id: fangore_compute_parity
+suite: fangore_gastronomic_comparison
+persona: fangore
+title: Do not mistake extra compute for coordination benefit
+narrative: >
+  Fangore starts the CLI host with family pass_through and backend mock. He
+  compares three frozen arms for the same task: a greedy single pass, an
+  independent sampled baseline at a declared token budget, and a communicating
+  council under the same budget. When the sampled arm matches the council, he
+  refuses a coordination-benefit claim even though both beat the greedy pass.
+implementation: >
+  compare_compute_parity in mechaharness.compute_parity, exposed as
+  compute_parity. Caller-supplied arm metrics only; no model runs or provider
+  metering. Extends gastronomic comparison / run_parity acceptance for
+  Trouble MH-PACE-01.
+validation: >
+  Harness user_story stage 025_fangore_compute_parity drives compute_parity.
+  Unit cases in tests/test_compute_parity.py cover resource-matched findings
+  and incomparable vectors.
+footnotes:
+- id: insp-pace-01
+  label: Trouble compute parity (MH-PACE-01)
+  url: https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#compute-parity
+  note: Independent sampled baseline before coordination claims
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    compute_parity:
+      greedy:
+        name: A
+        success: 0.5
+        tokens: 100
+      sampled:
+        name: B
+        success: 0.75
+        tokens: 300
+      candidate:
+        name: C
+        success: 0.75
+        tokens: 300
+        peer_communication: true
+complete:
+  expect:
+  - kind: equals
+    key: comparison
+    value: coordination_unproven
+  - kind: 'false'
+    key: coordination_benefit_claimable
+  - kind: 'true'
+    key: improvement_over_greedy
+  - kind: equals
+    key: evidence_origin
+    value: caller_supplied
+cleanup: []

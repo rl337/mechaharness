@@ -1,0 +1,88 @@
+id: fangore_resource_effect_revalidation
+suite: fangore_access_authority
+persona: fangore
+title: Revalidate resource identity before an effect lands
+narrative: >
+  Fangore starts the CLI host with family pass_through and backend mock. His
+  ledger allows edit on repo:acme/widget and read on object:X at epoch e1. He
+  revalidates four proposed effects: the widget edit is allowed, an evil repo
+  edit is denied as unknown, a write on object:X misses the permitted operation,
+  and a child envelope that widens resources is refused. gate_status is
+  evaluated against the supplied ledger; this walk still does not dispatch
+  effects.
+implementation: >
+  revalidate_resource_effect in mechaharness.resource_effect_revalidation,
+  exposed as resource_effect_revalidate. Extends fangore_admit_authority for
+  Trouble MH-REALM-01 effect-time binding. Hosts still enforce with AuthorityGate.
+validation: >
+  Harness user_story stage 160_fangore_resource_effect_revalidation drives
+  resource_effect_revalidate. Unit cases in
+  tests/test_resource_effect_revalidation.py cover epoch mismatch.
+footnotes:
+- id: insp-realm-effect
+  label: Trouble resource scope effect-time (MH-REALM-01)
+  url: https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#resource-scope-and-memory
+  note: Resource identity checked at effect time, not only at admission labels
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    resource_effect_revalidate:
+      authorization_epoch: e1
+      ledger:
+      - resource_id: repo:acme/widget
+        operation: edit
+      - resource_id: object:X
+        operation: read
+      cases:
+      - name: widget
+        effect:
+          resource_id: repo:acme/widget
+          operation: edit
+      - name: evil
+        effect:
+          resource_id: repo:evil/other
+          operation: edit
+      - name: write_x
+        effect:
+          resource_id: object:X
+          operation: write
+      - name: widen
+        child_widens_resources: true
+        effect:
+          resource_id: repo:acme/widget
+          operation: edit
+complete:
+  expect:
+  - kind: equals
+    key: widget_decision
+    value: allow
+  - kind: equals
+    key: widget_reason
+    value: ledger_match
+  - kind: equals
+    key: evil_decision
+    value: deny
+  - kind: equals
+    key: evil_reason
+    value: unknown_resource
+  - kind: equals
+    key: write_x_decision
+    value: deny
+  - kind: equals
+    key: write_x_reason
+    value: resource_scope_miss
+  - kind: equals
+    key: widen_decision
+    value: deny
+  - kind: equals
+    key: widen_reason
+    value: child_widen_refused
+  - kind: equals
+    key: widget_gate_status
+    value: evaluated
+cleanup: []
