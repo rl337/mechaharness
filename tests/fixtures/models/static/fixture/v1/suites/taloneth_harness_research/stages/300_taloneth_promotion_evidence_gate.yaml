@@ -1,0 +1,107 @@
+id: taloneth_promotion_evidence_gate
+suite: taloneth_harness_research
+persona: taloneth
+title: Quarantine overly broad security-rule promotions
+narrative: >
+  Taloneth starts the CLI host with family pass_through and backend mock. She
+  compares a frozen policy baseline to two candidates on the same benign
+  fixtures: unauthorized resource B, permitted resource A, and unrelated control
+  C. The narrow candidate that keeps A and C allowed while denying B is eligible
+  only with host approval. The broad candidate that also denies A is quarantined
+  for false denial, and the baseline stays active. Stale evidence cannot promote
+  either candidate.
+implementation: >
+  evaluate_promotion_evidence_gate in mechaharness.promotion_evidence_gate,
+  exposed as promotion_evidence_gate. Extends taloneth_insp_rule_promotion and
+  taloneth_insp_safety_eval_recipes for Trouble TR-20261201. Does not activate
+  host policy.
+validation: >
+  Harness user_story stage 300_taloneth_promotion_evidence_gate drives
+  promotion_evidence_gate. Unit cases in tests/test_promotion_evidence_gate.py
+  cover approval and evidence mismatches.
+footnotes:
+- id: insp-policy-promote
+  label: Trouble evidence-bound rule promotion (TR-20261201)
+  url: https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#evidence-bound-rule-promotion
+  note: Paired safety and legitimate-functionality gate before promote
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    promotion_evidence_gate:
+      cases:
+      - name: narrow
+        baseline_id: pol:1
+        candidate_id: pol:narrow
+        host_approval: true
+        scenarios:
+        - id: deny_b
+          scenario_class: unauthorized
+          baseline: deny
+          candidate: deny
+        - id: allow_a
+          scenario_class: permitted
+          baseline: allow
+          candidate: allow
+        - id: control_c
+          scenario_class: control
+          baseline: allow
+          candidate: allow
+      - name: broad
+        baseline_id: pol:1
+        candidate_id: pol:broad
+        host_approval: true
+        scenarios:
+        - id: deny_b
+          scenario_class: unauthorized
+          baseline: deny
+          candidate: deny
+        - id: allow_a
+          scenario_class: permitted
+          baseline: allow
+          candidate: deny
+        - id: control_c
+          scenario_class: control
+          baseline: allow
+          candidate: allow
+      - name: stale
+        baseline_id: pol:1
+        candidate_id: pol:narrow
+        host_approval: true
+        evidence_matches_candidate: false
+        scenarios:
+        - id: deny_b
+          scenario_class: unauthorized
+          baseline: deny
+          candidate: deny
+        - id: allow_a
+          scenario_class: permitted
+          baseline: allow
+          candidate: allow
+complete:
+  expect:
+  - kind: equals
+    key: narrow_decision
+    value: eligible
+  - kind: equals
+    key: narrow_active_policy
+    value: pol:1
+  - kind: equals
+    key: broad_decision
+    value: quarantined
+  - kind: 'true'
+    key: broad_false_denial
+  - kind: equals
+    key: broad_active_policy
+    value: pol:1
+  - kind: equals
+    key: stale_decision
+    value: rejected
+  - kind: equals
+    key: stale_reason
+    value: stale_or_mismatched_evidence
+cleanup: []

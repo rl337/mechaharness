@@ -27,6 +27,8 @@ from mechaharness.context_layers import GraphSharedState, project_node_context
 from mechaharness.context_provider import StaticContextProvider
 from mechaharness.instruction_component import InstructionCatalog, InstructionComponent
 from mechaharness.request_prefix import classify_prefix_change, prefix_snapshot
+from mechaharness.requirement_manifest import verify_requirement_manifest
+from mechaharness.resource_effect_revalidation import revalidate_resource_effect
 
 
 class ContextManagementParams(BaseModel):
@@ -382,6 +384,61 @@ def run_request_prefix_compare(inputs: dict[str, Any]) -> dict[str, Any]:
     return report
 
 
+def run_resource_effect_revalidate(inputs: dict[str, Any]) -> dict[str, Any]:
+    """Evaluate proposed effects against a caller-supplied ledger and epoch."""
+    ledger = list(inputs.get("ledger") or [])
+    epoch = str(inputs.get("authorization_epoch") or "")
+    cases = list(inputs.get("cases") or [])
+    if not cases and inputs.get("effect"):
+        cases = [{"name": "effect", "effect": inputs["effect"]}]
+    report: dict[str, Any] = {"evidence_origin": "caller_supplied"}
+    for case in cases:
+        name = str(case["name"])
+        scored = revalidate_resource_effect(
+            ledger=ledger,
+            effect=dict(case.get("effect") or {}),
+            authorization_epoch=epoch,
+            effect_epoch=case.get("effect_epoch", inputs.get("effect_epoch")),
+            child_widens_resources=bool(
+                case.get(
+                    "child_widens_resources",
+                    inputs.get("child_widens_resources", False),
+                )
+            ),
+        )
+        report[f"{name}_decision"] = scored["decision"]
+        report[f"{name}_reason"] = scored["reason"]
+        report[f"{name}_gate_status"] = scored["gate_status"]
+    return report
+
+
+def run_requirement_manifest_verify(inputs: dict[str, Any]) -> dict[str, Any]:
+    """Admit source-anchored requirements; reject retrieval contamination."""
+    cases = list(inputs.get("cases") or [])
+    if not cases:
+        return verify_requirement_manifest(
+            claims=list(inputs.get("claims") or []),
+            trusted_source_ids=list(inputs["trusted_source_ids"])
+            if inputs.get("trusted_source_ids") is not None
+            else None,
+            mutated_after_seal=bool(inputs.get("mutated_after_seal", False)),
+        )
+    report: dict[str, Any] = {"evidence_origin": "caller_supplied"}
+    for case in cases:
+        name = str(case["name"])
+        scored = verify_requirement_manifest(
+            claims=list(case.get("claims") or []),
+            trusted_source_ids=list(case["trusted_source_ids"])
+            if case.get("trusted_source_ids") is not None
+            else None,
+            mutated_after_seal=bool(case.get("mutated_after_seal", False)),
+        )
+        for claim_id, decision in scored["decisions"].items():
+            report[f"{name}_{claim_id}"] = decision
+        report[f"{name}_integrity_ok"] = scored["integrity_ok"]
+    return report
+
+
 CONTEXT_MANAGEMENT_HANDLERS: dict[str, Any] = {
     "context_compiler_deficit": run_context_compiler_deficit,
     "context_observation_chain": run_context_observation_chain,
@@ -398,6 +455,8 @@ CONTEXT_MANAGEMENT_HANDLERS: dict[str, Any] = {
     "instruction_scope_metadata": run_instruction_scope_metadata,
     "admit_authority": run_admit_authority,
     "request_prefix_compare": run_request_prefix_compare,
+    "resource_effect_revalidate": run_resource_effect_revalidate,
+    "requirement_manifest_verify": run_requirement_manifest_verify,
 }
 
 

@@ -70,6 +70,14 @@
     {
       "story": "fangore_admit_authority",
       "scenario": "150_fangore_admit_authority"
+    },
+    {
+      "story": "fangore_resource_effect_revalidation",
+      "scenario": "160_fangore_resource_effect_revalidation"
+    },
+    {
+      "story": "fangore_requirement_manifest",
+      "scenario": "170_fangore_requirement_manifest"
     }
   ]
 }

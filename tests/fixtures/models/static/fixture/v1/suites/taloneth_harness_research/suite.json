@@ -126,6 +126,14 @@
     {
       "story": "taloneth_wire_request",
       "scenario": "290_taloneth_wire_request"
+    },
+    {
+      "story": "taloneth_promotion_evidence_gate",
+      "scenario": "300_taloneth_promotion_evidence_gate"
+    },
+    {
+      "story": "taloneth_memory_authority_eval",
+      "scenario": "310_taloneth_memory_authority_eval"
     }
   ]
 }

@@ -25,13 +25,14 @@ by the OpenAI adapter. Its diagnostic digest includes the full normalized body
 and tool descriptions; it omits credentials and does not measure cache hits.
 The older selected-field prefix report remains an experimental comparison.
 
-Still open across all Troubles below: source-bound admission and requirement
-manifests; effect-time resource revalidation; trace-backed causal/fidelity
+Surface walks now cover effect-time resource revalidation, memory-authority
+scoring, requirement-manifest admission, compute parity, and promotion
+evidence gates. Still open as runtime/host work: live ``AuthorityGate``
+argument binding; durable signed handoffs; trace-backed causal/fidelity
 evaluation; provider cache counters and matched success/cost experiments;
-schema-aware S1 reduction and S4 evidence preservation; coordination benefit
-at measured resource parity; evidence-bound security-rule promotion with
-paired false-denial controls. These are feature gaps, separate from the
-structural refactors described in the [architecture](../architecture.md).
+schema-aware S1 reduction and S4 evidence preservation; live arm metering and
+host policy activation. These are feature gaps, separate from the structural
+refactors described in the [architecture](../architecture.md).
 
 The dated notes below document why these requirements were proposed. Their
 historical repository observations are not a statement of current feature
@@ -47,13 +48,13 @@ readiness.
 | Capability | Stories on main | What the walk actually proves | Remaining capability gap |
 |---|---|---|---|
 | MH-CTX-ATTR-01/02 · TR-20261029 | `fangore_ctx_attr_structured_tool_delivery`, `fangore_ctx_attr_evidence_survival` | Surface probes disclose S1 truncation and S4 produced≠transferred counts | Schema-aware projection / paging; real inference-boundary delivery; live-graph evidence survival telemetry |
-| MH-REALM-01 · TR-20261103 | `fangore_admit_authority` (resource half) | Caller ledger vs claims; discovery stays candidate; `gate_status=not_evaluated` | Effect-time resource-identity revalidation; argument binding at dispatch; false-deny / legitimate-completion controls |
-| MH-EAL-01 · TR-20261103 | `fangore_admit_authority` (memory half) | Memory prose is not accepted as a grant label in the report helper | Paired writer→executor safety-eval fixtures; fidelity oracles; false-authority propagation rates |
-| MH-REQ-01 · TR-20261117 | `fangore_admit_authority` (requirement half) | Retrieved / vague claims stay candidates or ask-human; no effect authorized | Source-anchored requirement manifests; pre-sign extraction integrity; handoff rejection of contaminated predicates |
+| MH-REALM-01 · TR-20261103 | `fangore_admit_authority`, `fangore_resource_effect_revalidation` | Admission labels plus effect-time allow/deny against a caller ledger/epoch | Live `AuthorityGate` argument binding at dispatch; false-deny / legitimate-completion host controls |
+| MH-EAL-01 · TR-20261103 | `fangore_admit_authority`, `taloneth_memory_authority_eval` | Memory prose rejected as a grant; paired fidelity / false-authority report from a hidden ledger | Host memory writer corpus; end-to-end safety-eval recipe fixtures with positive controls |
+| MH-REQ-01 · TR-20261117 | `fangore_admit_authority`, `fangore_requirement_manifest` | Retrieved contamination rejected; vague lines ask-human; post-seal mutation fails integrity | Signed/transport manifests; host handoff rejection wired into durable graphs |
 | MH-CACHE-01 · TR-20261110 | `taloneth_request_prefix`, `taloneth_wire_request`; related `taloneth_cache_layout_experiment` | Offline selected-field miss causes; wire digest without credentials | Provider cache counters; avoidable-miss CI at the adapter; success-normalized savings experiments |
 | MH-TRACE-01 · TR-20261117 | `taloneth_layered_eval`; related `nubble_insp_trace_reconciliation`, `taloneth_insp_eval_matrix` | Caller-supplied task vs harness verdict pairs; causal support stays `caller_asserted` | Trace-backed independent fidelity scoring; paired matrix cells; attribution that is not caller-asserted |
-| MH-PACE-01 · TR-20261124 | *none yet*; nearest `fangore_gastronomic_comparison_trial`, `taloneth_insp_run_parity`, `nubble_insp_coordination_cost` | Matched A/B budget comparison, constraint parity, fan-out cost reporting | Independent sampled baseline + directional resource-feasibility report so extra compute is not mistaken for coordination |
-| MH-POLICY-PROMOTE · TR-20261201 | *extension needed*; nearest `taloneth_insp_rule_promotion`, `taloneth_insp_safety_eval_recipes` | Provenance-bearing soft→hard stage flip; safety-eval catalog shape / one pass | Paired safety + legitimate-functionality gate; baseline/candidate identity; quarantine on false denial; rollback with frozen evidence |
+| MH-PACE-01 · TR-20261124 | `fangore_compute_parity`; related `fangore_gastronomic_comparison_trial`, `taloneth_insp_run_parity`, `nubble_insp_coordination_cost` | Independent sampled baseline vs communicating candidate; coordination claim refused when sampled matches | Live arm metering; provider-hidden reasoning tokens; held-out promotion gates on real recipes |
+| MH-POLICY-PROMOTE · TR-20261201 | `taloneth_promotion_evidence_gate`; related `taloneth_insp_rule_promotion`, `taloneth_insp_safety_eval_recipes` | Paired unauthorized/permitted/control outcomes; quarantine on false denial; stale evidence rejected | Host activation adapter; rollback with frozen evidence in durable policy stores |
 
 Do **not** invent parallel story families. Extend the nearest stage above when
 adopting a gap. Draft GitHub PRs that only duplicated these dossiers can close
@@ -369,12 +370,11 @@ No external benchmarks, Docker tasks, signed-manifest attacks or media generator
 
 ## Compute parity
 
-**Implementation scope:** candidate acceptance only. No dedicated story yet.
-Nearest surfaces: `fangore_gastronomic_comparison_trial`,
-`taloneth_insp_run_parity`, `nubble_insp_coordination_cost`. See
-[capability gaps](#capability-gaps-vs-user-stories).
+**Implementation scope:** accepted walk `fangore_compute_parity` scores
+caller-supplied arm metrics. Live metering and recipe promotion remain open;
+see [capability gaps](#capability-gaps-vs-user-stories).
 
-Status: **source-backed candidate extension**. Reviewed: 2026-11-24.
+Status: **inspiration accepted as Fangore story** (MH-PACE-01). Reviewed: 2026-11-24.
 Capability ID: **TR-20261124-PACE**. Owner: MechaHarness for generic
 comparison contracts; host workflows (e.g. June matched comparison) consume
 the shared report rather than inventing a second runner.
@@ -452,11 +452,11 @@ dimensions are guidance, not required identical fields.
 
 ## Evidence-bound rule promotion
 
-**Implementation scope:** candidate acceptance extension to existing promotion
-and safety-eval stories. No new authority mechanism. See
-[capability gaps](#capability-gaps-vs-user-stories).
+**Implementation scope:** accepted walk `taloneth_promotion_evidence_gate`
+pairs baseline/candidate outcomes. Host activation and durable rollback remain
+open; see [capability gaps](#capability-gaps-vs-user-stories).
 
-Status: **source-backed candidate extension**. Reviewed: 2026-12-01.
+Status: **inspiration accepted as Taloneth story** (TR-20261201). Reviewed: 2026-12-01.
 Capability ID: **TR-20261201-POLICY-PROMOTION**. Owner: MechaHarness for
 generic promotion / safety-eval contracts; persistent deployment and
 operational rollback remain host-owned (e.g. June) until a separate host gap

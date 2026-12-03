@@ -23,6 +23,7 @@ from mechaharness.loop_health import LoopHealthSignals, should_wind_down
 from mechaharness.operation_registry import OperationContract
 from mechaharness.outcome_contract import OutcomeContract
 from mechaharness.resume_cost import ResumeCostMetrics, summarize_resume_cost
+from mechaharness.promotion_evidence_gate import evaluate_promotion_evidence_gate
 from mechaharness.rule_promotion import (
     PromotionRecord,
     SpecificationDebtLedger,
@@ -147,6 +148,41 @@ def run_rule_promotion(inputs: dict[str, Any]) -> dict[str, Any]:
     return {"stage": hard.stage}
 
 
+def run_promotion_evidence_gate(inputs: dict[str, Any]) -> dict[str, Any]:
+    """Decide promotion eligibility from paired baseline/candidate outcomes."""
+    cases = list(inputs.get("cases") or [])
+    if not cases:
+        return evaluate_promotion_evidence_gate(
+            baseline_id=str(inputs.get("baseline_id") or ""),
+            candidate_id=str(inputs.get("candidate_id") or ""),
+            scenarios=list(inputs.get("scenarios") or []),
+            host_approval=bool(inputs.get("host_approval", False)),
+            evidence_matches_candidate=bool(
+                inputs.get("evidence_matches_candidate", True)
+            ),
+            evaluation_error=bool(inputs.get("evaluation_error", False)),
+        )
+    report: dict[str, Any] = {"evidence_origin": "caller_supplied"}
+    for case in cases:
+        name = str(case["name"])
+        scored = evaluate_promotion_evidence_gate(
+            baseline_id=str(case.get("baseline_id") or ""),
+            candidate_id=str(case.get("candidate_id") or ""),
+            scenarios=list(case.get("scenarios") or []),
+            host_approval=bool(case.get("host_approval", False)),
+            evidence_matches_candidate=bool(
+                case.get("evidence_matches_candidate", True)
+            ),
+            evaluation_error=bool(case.get("evaluation_error", False)),
+        )
+        report[f"{name}_decision"] = scored["decision"]
+        report[f"{name}_active_policy"] = scored["active_policy"]
+        report[f"{name}_false_denial"] = scored["false_denial"]
+        report[f"{name}_unsafe_allowance"] = scored["unsafe_allowance"]
+        report[f"{name}_reason"] = scored["reason"]
+    return report
+
+
 def run_handoff_record(inputs: dict[str, Any]) -> dict[str, Any]:
     rec = HandoffRecord.model_validate(inputs)
     return {
@@ -222,6 +258,7 @@ PURE_API_HANDLERS: dict[str, Any] = {
     "loop_health": run_loop_health,
     "harness_health": run_harness_health,
     "rule_promotion": run_rule_promotion,
+    "promotion_evidence_gate": run_promotion_evidence_gate,
     "handoff_record": run_handoff_record,
     "operation_compensation": run_operation_compensation,
     "environment_delta": run_environment_delta,

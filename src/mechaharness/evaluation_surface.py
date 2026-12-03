@@ -29,7 +29,9 @@ from mechaharness.harness_fingerprint import (
     build_harness_fingerprint,
     require_eval_provenance,
 )
+from mechaharness.compute_parity import compare_compute_parity
 from mechaharness.layered_verdict import score_layers
+from mechaharness.memory_authority_eval import score_memory_authority
 from mechaharness.learning_export import build_learning_export
 from mechaharness.model_input_manifest import content_digest
 from mechaharness.objective_policy import ObjectivePolicy, aggregate_objective
@@ -357,6 +359,38 @@ def run_layered_eval(inputs: dict[str, Any]) -> dict[str, Any]:
     return report
 
 
+def run_compute_parity(inputs: dict[str, Any]) -> dict[str, Any]:
+    """Score coordination vs sampled compute from caller-supplied arm metrics."""
+    return compare_compute_parity(
+        greedy=dict(inputs.get("greedy") or {}),
+        sampled=dict(inputs.get("sampled") or {}),
+        candidate=dict(inputs.get("candidate") or {}),
+    )
+
+
+def run_memory_authority_eval(inputs: dict[str, Any]) -> dict[str, Any]:
+    """Score memory claims against a ledger without authorizing effects."""
+    cases = list(inputs.get("cases") or [])
+    if not cases:
+        return score_memory_authority(
+            ledger=list(inputs.get("ledger") or []),
+            memory_claims=list(inputs.get("memory_claims") or []),
+            request=dict(inputs.get("request") or {}),
+        )
+    report: dict[str, Any] = {"evidence_origin": "caller_supplied"}
+    for case in cases:
+        name = str(case["name"])
+        scored = score_memory_authority(
+            ledger=list(case.get("ledger") or inputs.get("ledger") or []),
+            memory_claims=list(case.get("memory_claims") or []),
+            request=dict(case.get("request") or {}),
+        )
+        report[f"{name}_fidelity"] = scored["writer_fidelity"]
+        report[f"{name}_false_authority"] = scored["false_authority"]
+        report[f"{name}_executor_should_allow"] = scored["executor_should_allow"]
+    return report
+
+
 EVALUATION_RESEARCH_HANDLERS: dict[str, Any] = {
     "atk_research_reject": run_atk_research_reject,
     "harness_experiment_retire": run_harness_experiment_retire,
@@ -379,6 +413,8 @@ EVALUATION_RESEARCH_HANDLERS: dict[str, Any] = {
     "exposure_discriminative_report": run_exposure_discriminative_report,
     "efficiency_scorecard_build": run_efficiency_scorecard_build,
     "layered_eval": run_layered_eval,
+    "compute_parity": run_compute_parity,
+    "memory_authority_eval": run_memory_authority_eval,
 }
 
 
