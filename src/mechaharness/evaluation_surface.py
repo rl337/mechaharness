@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from mechaharness.component_ablation import ComponentAblationExperiment, ablation_delta
+from mechaharness.compute_parity import compare_compute_parity
 from mechaharness.cross_harness_failure import classify_cross_harness_failure
 from mechaharness.discriminative_value import discriminative_report
 from mechaharness.efficiency_scorecard import build_efficiency_scorecard
@@ -29,10 +30,9 @@ from mechaharness.harness_fingerprint import (
     build_harness_fingerprint,
     require_eval_provenance,
 )
-from mechaharness.compute_parity import compare_compute_parity
 from mechaharness.layered_verdict import score_layers
-from mechaharness.memory_authority_eval import score_memory_authority
 from mechaharness.learning_export import build_learning_export
+from mechaharness.memory_authority_eval import score_memory_authority
 from mechaharness.model_input_manifest import content_digest
 from mechaharness.objective_policy import ObjectivePolicy, aggregate_objective
 from mechaharness.research import EvalProtocol, ResearchLab

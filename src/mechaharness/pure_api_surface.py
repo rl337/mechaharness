@@ -22,8 +22,8 @@ from mechaharness.harness_health import HarnessHealthSnapshot, needs_cleanup
 from mechaharness.loop_health import LoopHealthSignals, should_wind_down
 from mechaharness.operation_registry import OperationContract
 from mechaharness.outcome_contract import OutcomeContract
-from mechaharness.resume_cost import ResumeCostMetrics, summarize_resume_cost
 from mechaharness.promotion_evidence_gate import evaluate_promotion_evidence_gate
+from mechaharness.resume_cost import ResumeCostMetrics, summarize_resume_cost
 from mechaharness.rule_promotion import (
     PromotionRecord,
     SpecificationDebtLedger,
