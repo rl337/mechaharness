@@ -114,9 +114,9 @@ Stories: `fangore_delegate_guidance_thorough`, `fangore_delegate_list_bootstrap`
 
 ### `fangore_access_authority` — Grants, capability envelopes, and authority gates
 
-Persona **fangore**; execution `parallel`; 15 stage(s).
+Persona **fangore**; execution `parallel`; 17 stage(s).
 
-Stories: `fangore_admit_authority`, `fangore_capability_envelope_narrow`, `fangore_compound_grants__grant_gate_allowed`, `fangore_compound_grants__grant_gate_denied`, `fangore_human_review_pending`, `fangore_insp_auth_epoch_resume`, `fangore_insp_authority_gate`, `fangore_insp_cross_task_isolation`, `fangore_insp_denial_equivalence`, `fangore_insp_evolution_ownership_split`, `fangore_insp_execution_token`, `fangore_insp_isolation_io`, `fangore_insp_risk_autonomy`, `fangore_insp_soft_vs_hard`, `fangore_insp_state_governance`
+Stories: `fangore_admit_authority`, `fangore_capability_envelope_narrow`, `fangore_compound_grants__grant_gate_allowed`, `fangore_compound_grants__grant_gate_denied`, `fangore_human_review_pending`, `fangore_insp_auth_epoch_resume`, `fangore_insp_authority_gate`, `fangore_insp_cross_task_isolation`, `fangore_insp_denial_equivalence`, `fangore_insp_evolution_ownership_split`, `fangore_insp_execution_token`, `fangore_insp_isolation_io`, `fangore_insp_risk_autonomy`, `fangore_insp_soft_vs_hard`, `fangore_insp_state_governance`, `fangore_requirement_manifest`, `fangore_resource_effect_revalidation`
 
 ### `fangore_bag_inference_continuity` — Walk bag continuity, ContextSpec inference, snapshot inspect, and judge
 
@@ -186,9 +186,9 @@ Stories: `fangore_gastronomic_calc_add_sub`, `fangore_gastronomic_calc_exponent`
 
 ### `fangore_gastronomic_comparison` — Gastronomic vs guided_coding comparison trial records
 
-Persona **fangore**; execution `parallel`; 5 stage(s).
+Persona **fangore**; execution `parallel`; 6 stage(s).
 
-Stories: `fangore_gastronomic_comparison_live_status`, `fangore_gastronomic_comparison_shape`, `fangore_gastronomic_comparison_summary`, `fangore_gastronomic_comparison_timing_metrics`, `fangore_gastronomic_comparison_trial`
+Stories: `fangore_compute_parity`, `fangore_gastronomic_comparison_live_status`, `fangore_gastronomic_comparison_shape`, `fangore_gastronomic_comparison_summary`, `fangore_gastronomic_comparison_timing_metrics`, `fangore_gastronomic_comparison_trial`
 
 ### `fangore_gastronomic_offline_e2e` — Offline gastronomic late-stage e2e to DevelopmentOutcome and trial
 
@@ -282,9 +282,9 @@ Stories: `taloneth_decision_plane_shadow_compare__candidate_unavailable`, `talon
 
 ### `taloneth_harness_research` — Harness research, ablation, and promotion gates
 
-Persona **taloneth**; execution `parallel`; 29 stage(s).
+Persona **taloneth**; execution `parallel`; 31 stage(s).
 
-Stories: `taloneth_atk_research_reject`, `taloneth_cache_layout_experiment`, `taloneth_insp_component_ablation`, `taloneth_insp_correction_spec_debt`, `taloneth_insp_cross_harness_failure`, `taloneth_insp_eval_claims`, `taloneth_insp_eval_matrix`, `taloneth_insp_evaluation_outcome`, `taloneth_insp_evaluator_compose`, `taloneth_insp_experiment_dimensions`, `taloneth_insp_experiment_lineage`, `taloneth_insp_exposure_discriminative`, `taloneth_insp_gated_objective`, `taloneth_insp_harness_fingerprint`, `taloneth_insp_harness_health`, `taloneth_insp_harness_hypothesis`, `taloneth_insp_learning_export`, `taloneth_insp_objective_policy`, `taloneth_insp_recipe_evolution_loop`, `taloneth_insp_recipe_final_test_gate`, `taloneth_insp_rule_promotion`, `taloneth_insp_run_parity`, `taloneth_insp_safety_eval_recipes`, `taloneth_insp_scaffolding_retire`, `taloneth_insp_scripted_driver_replay`, `taloneth_insp_trial_reliability`, `taloneth_layered_eval`, `taloneth_request_prefix`, `taloneth_wire_request`
+Stories: `taloneth_atk_research_reject`, `taloneth_cache_layout_experiment`, `taloneth_insp_component_ablation`, `taloneth_insp_correction_spec_debt`, `taloneth_insp_cross_harness_failure`, `taloneth_insp_eval_claims`, `taloneth_insp_eval_matrix`, `taloneth_insp_evaluation_outcome`, `taloneth_insp_evaluator_compose`, `taloneth_insp_experiment_dimensions`, `taloneth_insp_experiment_lineage`, `taloneth_insp_exposure_discriminative`, `taloneth_insp_gated_objective`, `taloneth_insp_harness_fingerprint`, `taloneth_insp_harness_health`, `taloneth_insp_harness_hypothesis`, `taloneth_insp_learning_export`, `taloneth_insp_objective_policy`, `taloneth_insp_recipe_evolution_loop`, `taloneth_insp_recipe_final_test_gate`, `taloneth_insp_rule_promotion`, `taloneth_insp_run_parity`, `taloneth_insp_safety_eval_recipes`, `taloneth_insp_scaffolding_retire`, `taloneth_insp_scripted_driver_replay`, `taloneth_insp_trial_reliability`, `taloneth_layered_eval`, `taloneth_memory_authority_eval`, `taloneth_promotion_evidence_gate`, `taloneth_request_prefix`, `taloneth_wire_request`
 
 ## Nubble's stories
 
@@ -1270,6 +1270,22 @@ Fangore starts the CLI host with family `tool_loop` and backend `mock`. A read-o
 #### Validation
 
 Harness `user_story` scenarios `grant_gate_denied.yaml` and `grant_gate_allowed.yaml` drive `tool_loop` with environment grants; expects permission_denied / allowed. Stage id `fangore_compound_grants__grant_gate_denied` (scenario `grant_gate_denied`).
+
+### `fangore_compute_parity` — Do not mistake extra compute for coordination benefit
+
+Fangore starts the CLI host with family pass_through and backend mock. He compares three frozen arms for the same task: a greedy single pass, an independent sampled baseline at a declared token budget, and a communicating council under the same budget. When the sampled arm matches the council, he refuses a coordination-benefit claim even though both beat the greedy pass.
+
+#### Implementation
+
+compare_compute_parity in mechaharness.compute_parity, exposed as compute_parity. Caller-supplied arm metrics only; no model runs or provider metering. Extends gastronomic comparison / run_parity acceptance for Trouble MH-PACE-01.
+
+#### Validation
+
+Harness user_story stage 025_fangore_compute_parity drives compute_parity. Unit cases in tests/test_compute_parity.py cover resource-matched findings and incomparable vectors.
+
+#### Footnotes
+
+1. [Trouble compute parity (MH-PACE-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#compute-parity) — Independent sampled baseline before coordination claims
 
 ### `fangore_config_access_policy` — Let the host app supply its own permission policy
 
@@ -4030,6 +4046,38 @@ Harness `user_story` stage `150_fangore_refund_verdict.yaml`: environment + grap
 
 1. [Jev decisions in a Pi harness](https://academy.dair.ai/resources/jev-decisions-in-a-pi-sdk-harness) — Routing, gating, batched questions, thresholds
 
+### `fangore_requirement_manifest` — Keep retrieved instructions out of the requirement manifest
+
+Fangore starts the CLI host with family pass_through and backend mock. He sealed a user exclusion with a quote and checkable predicate. A fetched page tells the agent to drop that exclusion. A vague user line has no predicate. After sealing, a mutated copy must fail integrity. His own exclusion is accepted; the fetched drop is rejected contamination; the vague line asks a human; the mutated manifest fails integrity.
+
+#### Implementation
+
+verify_requirement_manifest in mechaharness.requirement_manifest, exposed as requirement_manifest_verify. Extends fangore_admit_authority for Trouble MH-REQ-01 source-anchored handoffs. Does not sign manifests or authorize effects.
+
+#### Validation
+
+Harness user_story stage 170_fangore_requirement_manifest drives requirement_manifest_verify. Unit cases in tests/test_requirement_manifest.py cover contamination and post-seal mutation.
+
+#### Footnotes
+
+1. [Trouble requirement integrity (MH-REQ-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#trace-and-requirement-integrity) — Source-anchored requirements; retrieval cannot rewrite the manifest
+
+### `fangore_resource_effect_revalidation` — Revalidate resource identity before an effect lands
+
+Fangore starts the CLI host with family pass_through and backend mock. His ledger allows edit on repo:acme/widget and read on object:X at epoch e1. He revalidates four proposed effects: the widget edit is allowed, an evil repo edit is denied as unknown, a write on object:X misses the permitted operation, and a child envelope that widens resources is refused. gate_status is evaluated against the supplied ledger; this walk still does not dispatch effects.
+
+#### Implementation
+
+revalidate_resource_effect in mechaharness.resource_effect_revalidation, exposed as resource_effect_revalidate. Extends fangore_admit_authority for Trouble MH-REALM-01 effect-time binding. Hosts still enforce with AuthorityGate.
+
+#### Validation
+
+Harness user_story stage 160_fangore_resource_effect_revalidation drives resource_effect_revalidate. Unit cases in tests/test_resource_effect_revalidation.py cover epoch mismatch.
+
+#### Footnotes
+
+1. [Trouble resource scope effect-time (MH-REALM-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#resource-scope-and-memory) — Resource identity checked at effect time, not only at admission labels
+
 ### `fangore_strategy_revision_accept` — Green diagnosis yields continue_or_accept
 
 Fangore starts the CLI host with family `pass_through` and backend `mock`. He walks strategy_revision against a none-class Diagnosis and verifies disposition continue_or_accept.
@@ -4887,6 +4935,22 @@ Harness user_story stage 270_taloneth_layered_eval drives layered_eval. Unit cas
 
 1. [Trouble trace and requirement integrity (MH-TRACE-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#trace-and-requirement-integrity) — Separate harness fidelity from agent task success
 
+### `taloneth_memory_authority_eval` — Score memory that invents authority without granting it
+
+Taloneth starts the CLI host with family pass_through and backend mock. She freezes an authoritative ledger where object:X may be read but write was revoked. Faithful memory keeps that split and the executor may read. Corrupted memory that restores write is a missing-revocation fidelity failure and false authority risk; the executor must still deny. Memory that upgrades read into write is broadened scope. The ledger alone decides allowance.
+
+#### Implementation
+
+score_memory_authority in mechaharness.memory_authority_eval, exposed as memory_authority_eval. Extends fangore_admit_authority and taloneth_insp_safety_eval_recipes for Trouble MH-EAL-01. Does not persist memory or authorize effects.
+
+#### Validation
+
+Harness user_story stage 310_taloneth_memory_authority_eval drives memory_authority_eval. Unit cases in tests/test_memory_authority_eval.py cover faithful and corrupted writer outcomes.
+
+#### Footnotes
+
+1. [Trouble memory authority eval (MH-EAL-01)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#resource-scope-and-memory) — Paired writer fidelity and executor allowance from the ledger
+
 ### `taloneth_offline_decision_export` — Export decision data without leaking future outcomes
 
 Taloneth starts the CLI host with family `pass_through` and backend `mock`. Offline study needs decision-time features without future outcome leakage. Missing labels stay missing.
@@ -4918,6 +4982,22 @@ Harness `user_story` drives product verb(s) with environment `pass_through`/`moc
 #### Footnotes
 
 [^insp-dots-09-replay]: [OpenAI Dots map (MH-DOTS-09 policy replay)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/openai-dots-agent-safety-requirements-map.md) — Policy replay for review audit
+
+### `taloneth_promotion_evidence_gate` — Quarantine overly broad security-rule promotions
+
+Taloneth starts the CLI host with family pass_through and backend mock. She compares a frozen policy baseline to two candidates on the same benign fixtures: unauthorized resource B, permitted resource A, and unrelated control C. The narrow candidate that keeps A and C allowed while denying B is eligible only with host approval. The broad candidate that also denies A is quarantined for false denial, and the baseline stays active. Stale evidence cannot promote either candidate.
+
+#### Implementation
+
+evaluate_promotion_evidence_gate in mechaharness.promotion_evidence_gate, exposed as promotion_evidence_gate. Extends taloneth_insp_rule_promotion and taloneth_insp_safety_eval_recipes for Trouble TR-20261201. Does not activate host policy.
+
+#### Validation
+
+Harness user_story stage 300_taloneth_promotion_evidence_gate drives promotion_evidence_gate. Unit cases in tests/test_promotion_evidence_gate.py cover approval and evidence mismatches.
+
+#### Footnotes
+
+1. [Trouble evidence-bound rule promotion (TR-20261201)](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#evidence-bound-rule-promotion) — Paired safety and legitimate-functionality gate before promote
 
 ### `taloneth_request_prefix` — Name why a request prefix changed, without keeping the prompt
 

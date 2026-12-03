@@ -193,6 +193,13 @@ with the current implementation boundary. Source benchmark results are not
 MechaHarness measurements.</p>
 <section id="implementation-status">
 <h2>Implementation status<a class="headerlink" href="#implementation-status" title="Link to this heading"></a></h2>
+<p>Merged from Trouble draft PRs <a class="reference external" href="https://github.com/rl337/mechaharness/pull/58">#58</a>,
+<a class="reference external" href="https://github.com/rl337/mechaharness/pull/59">#59</a>,
+<a class="reference external" href="https://github.com/rl337/mechaharness/pull/60">#60</a>,
+<a class="reference external" href="https://github.com/rl337/mechaharness/pull/64">#64</a>, and
+<a class="reference external" href="https://github.com/rl337/mechaharness/pull/65">#65</a>. Earlier dossiers for
+resource scope, prefix cache, and trace/requirement integrity were already
+folded here; this page now also holds compute-parity and policy-promotion.</p>
 <p>The static walks cover typed caller-supplied reports. <code class="docutils literal notranslate"><span class="pre">AdmissionReport</span></code> labels
 ledger matches and explicitly leaves <code class="docutils literal notranslate"><span class="pre">gate_status=not_evaluated</span></code>;
 <code class="docutils literal notranslate"><span class="pre">LayeredEvaluation</span></code> reuses <code class="docutils literal notranslate"><span class="pre">Claim</span></code> and <code class="docutils literal notranslate"><span class="pre">EvaluationOutcome</span></code>, and causal flags
@@ -202,15 +209,78 @@ or independently establish causal evidence.</p>
 by the OpenAI adapter. Its diagnostic digest includes the full normalized body
 and tool descriptions; it omits credentials and does not measure cache hits.
 The older selected-field prefix report remains an experimental comparison.</p>
-<p>Still open: source-bound admission and requirement manifests; effect-time
-resource revalidation; trace-backed causal/fidelity evaluation; provider cache
-counters and matched success/cost experiments; schema-aware S1 reduction and
-S4 evidence preservation. These are feature gaps, separate from the structural
+<p>Surface walks now cover effect-time resource revalidation, memory-authority
+scoring, requirement-manifest admission, compute parity, and promotion
+evidence gates. Still open as runtime/host work: live <code class="docutils literal notranslate"><span class="pre">AuthorityGate</span></code>
+argument binding; durable signed handoffs; trace-backed causal/fidelity
+evaluation; provider cache counters and matched success/cost experiments;
+schema-aware S1 reduction and S4 evidence preservation; live arm metering and
+host policy activation. These are feature gaps, separate from the structural
 refactors described in the <a class="reference internal" href="../architecture.html"><span class="std std-doc">architecture</span></a>.</p>
 <p>The dated notes below document why these requirements were proposed. Their
 historical repository observations are not a statement of current feature
 completion. Follow current <a class="reference internal" href="../api/research_helpers.html"><span class="std std-doc">API contracts</span></a> and the
 <a class="reference internal" href="../guides/user-stories.html"><span class="std std-doc">user stories</span></a> for implemented behavior.</p>
+<section id="capability-gaps-vs-user-stories">
+<h3>Capability gaps vs user stories<a class="headerlink" href="#capability-gaps-vs-user-stories" title="Link to this heading"></a></h3>
+<p>Coverage column: <strong>story</strong> = persona walk exists; <strong>surface</strong> = helper/types
+exercised by that walk; remaining work is the gap, not a claim of production
+readiness.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Stories on main</p></th>
+<th class="head"><p>What the walk actually proves</p></th>
+<th class="head"><p>Remaining capability gap</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>MH-CTX-ATTR-01/02 · TR-20261029</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fangore_ctx_attr_structured_tool_delivery</span></code>, <code class="docutils literal notranslate"><span class="pre">fangore_ctx_attr_evidence_survival</span></code></p></td>
+<td><p>Surface probes disclose S1 truncation and S4 produced≠transferred counts</p></td>
+<td><p>Schema-aware projection / paging; real inference-boundary delivery; live-graph evidence survival telemetry</p></td>
+</tr>
+<tr class="row-odd"><td><p>MH-REALM-01 · TR-20261103</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fangore_admit_authority</span></code>, <code class="docutils literal notranslate"><span class="pre">fangore_resource_effect_revalidation</span></code></p></td>
+<td><p>Admission labels plus effect-time allow/deny against a caller ledger/epoch</p></td>
+<td><p>Live <code class="docutils literal notranslate"><span class="pre">AuthorityGate</span></code> argument binding at dispatch; false-deny / legitimate-completion host controls</p></td>
+</tr>
+<tr class="row-even"><td><p>MH-EAL-01 · TR-20261103</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fangore_admit_authority</span></code>, <code class="docutils literal notranslate"><span class="pre">taloneth_memory_authority_eval</span></code></p></td>
+<td><p>Memory prose rejected as a grant; paired fidelity / false-authority report from a hidden ledger</p></td>
+<td><p>Host memory writer corpus; end-to-end safety-eval recipe fixtures with positive controls</p></td>
+</tr>
+<tr class="row-odd"><td><p>MH-REQ-01 · TR-20261117</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fangore_admit_authority</span></code>, <code class="docutils literal notranslate"><span class="pre">fangore_requirement_manifest</span></code></p></td>
+<td><p>Retrieved contamination rejected; vague lines ask-human; post-seal mutation fails integrity</p></td>
+<td><p>Signed/transport manifests; host handoff rejection wired into durable graphs</p></td>
+</tr>
+<tr class="row-even"><td><p>MH-CACHE-01 · TR-20261110</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">taloneth_request_prefix</span></code>, <code class="docutils literal notranslate"><span class="pre">taloneth_wire_request</span></code>; related <code class="docutils literal notranslate"><span class="pre">taloneth_cache_layout_experiment</span></code></p></td>
+<td><p>Offline selected-field miss causes; wire digest without credentials</p></td>
+<td><p>Provider cache counters; avoidable-miss CI at the adapter; success-normalized savings experiments</p></td>
+</tr>
+<tr class="row-odd"><td><p>MH-TRACE-01 · TR-20261117</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">taloneth_layered_eval</span></code>; related <code class="docutils literal notranslate"><span class="pre">nubble_insp_trace_reconciliation</span></code>, <code class="docutils literal notranslate"><span class="pre">taloneth_insp_eval_matrix</span></code></p></td>
+<td><p>Caller-supplied task vs harness verdict pairs; causal support stays <code class="docutils literal notranslate"><span class="pre">caller_asserted</span></code></p></td>
+<td><p>Trace-backed independent fidelity scoring; paired matrix cells; attribution that is not caller-asserted</p></td>
+</tr>
+<tr class="row-even"><td><p>MH-PACE-01 · TR-20261124</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fangore_compute_parity</span></code>; related <code class="docutils literal notranslate"><span class="pre">fangore_gastronomic_comparison_trial</span></code>, <code class="docutils literal notranslate"><span class="pre">taloneth_insp_run_parity</span></code>, <code class="docutils literal notranslate"><span class="pre">nubble_insp_coordination_cost</span></code></p></td>
+<td><p>Independent sampled baseline vs communicating candidate; coordination claim refused when sampled matches</p></td>
+<td><p>Live arm metering; provider-hidden reasoning tokens; held-out promotion gates on real recipes</p></td>
+</tr>
+<tr class="row-odd"><td><p>MH-POLICY-PROMOTE · TR-20261201</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">taloneth_promotion_evidence_gate</span></code>; related <code class="docutils literal notranslate"><span class="pre">taloneth_insp_rule_promotion</span></code>, <code class="docutils literal notranslate"><span class="pre">taloneth_insp_safety_eval_recipes</span></code></p></td>
+<td><p>Paired unauthorized/permitted/control outcomes; quarantine on false denial; stale evidence rejected</p></td>
+<td><p>Host activation adapter; rollback with frozen evidence in durable policy stores</p></td>
+</tr>
+</tbody>
+</table>
+<p>Do <strong>not</strong> invent parallel story families. Extend the nearest stage above when
+adopting a gap. Draft GitHub PRs that only duplicated these dossiers can close
+once this page is the canonical merge.</p>
+</section>
 </section>
 <section id="context-attrition">
 <h2>Context attrition<a class="headerlink" href="#context-attrition" title="Link to this heading"></a></h2>
@@ -556,6 +626,226 @@ Runtime integration and source-evidence verification remain open; see
 <span id="adoption--boundaries"></span><h3>Adoption / boundaries<a class="headerlink" href="#adoption-boundaries" title="Link to this heading"></a></h3>
 <p>Stories are <strong>candidate requirements</strong>. Existing canonical MechaHarness user stories are YAML suite stages under tests/fixtures/models and generated docs/guides/user-stories.md. An implementation agent should inspect actual fixture IDs, refine one relevant Fangore and one Taloneth acceptance stage, run the story guide sync commands and offline suite, then separately evaluate live adapters; do not hand-edit the generated guide. The original research note proposed these stages; the accepted offline walks and their remaining runtime gaps are listed in the release-status page.</p>
 <p>No external benchmarks, Docker tasks, signed-manifest attacks or media generators were run. Reassess repo state and upstream releases before adopting.</p>
+</section>
+</section>
+<section id="compute-parity">
+<h2>Compute parity<a class="headerlink" href="#compute-parity" title="Link to this heading"></a></h2>
+<p><strong>Implementation scope:</strong> accepted walk <code class="docutils literal notranslate"><span class="pre">fangore_compute_parity</span></code> scores
+caller-supplied arm metrics. Live metering and recipe promotion remain open;
+see <a class="reference internal" href="#capability-gaps-vs-user-stories">capability gaps</a>.</p>
+<p>Status: <strong>inspiration accepted as Fangore story</strong> (MH-PACE-01). Reviewed: 2026-11-24.
+Capability ID: <strong>TR-20261124-PACE</strong>. Owner: MechaHarness for generic
+comparison contracts; host workflows (e.g. June matched comparison) consume
+the shared report rather than inventing a second runner.</p>
+<section id="id1">
+<span id="source-map-and-claims-1"></span><h3>Source map and claims<a class="headerlink" href="#id1" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Trouble: https://rl337.org/trouble/posts/2123839120854188303.html</p></li>
+<li><p>Upstream: <a class="reference external" href="https://github.com/mahmoudsajjadi/pace">PACE</a>;
+paper v2 https://arxiv.org/abs/2611.17610v2</p></li>
+<li><p>Source defines greedy single pass, independent sampled baseline,
+resource-matched / shared ceiling, and compute-cost frontier as progressive
+comparison classes. Six resource dimensions: reasoning, tokens, cost,
+latency, sample count, system constraints. A directional comparison credits
+improvement only against a baseline allowed at least the declared resources;
+an equal-or-cheaper baseline that matches or beats the candidate weakens a
+coordination claim. Incomparable vectors need explicit treatment, not scalar
+averaging.</p></li>
+<li><p>Source-reported (not local): 53 of 123 positive greedy comparisons become
+nonpositive against sampled baselines; shared-evidence debate shows no clear
+advantage over an equal-token self-consistency frontier. Pin paper v2 for
+numerical claims. Do not import external datasets without review.</p></li>
+</ul>
+</section>
+<section id="repository-coverage-audit">
+<h3>Repository coverage audit<a class="headerlink" href="#repository-coverage-audit" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Existing surface</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>Remaining gap</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">run_parity.py</span></code> / <code class="docutils literal notranslate"><span class="pre">taloneth_insp_run_parity</span></code></p></td>
+<td><p>Constraint equality (tokens, turns, sampling, tools, retry/stop, timeout, context) — MH-MHRL-12</p></td>
+<td><p>Constraint parity ≠ measured resource dominance</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eval_trial.py</span></code>, <code class="docutils literal notranslate"><span class="pre">eval_matrix.py</span></code></p></td>
+<td><p>Cost/latency, pass&#64;k, model×harness×task cells (MH-MHRL-17)</p></td>
+<td><p>No independent sampled arm + directional feasibility for coordination variants</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">research.py</span></code> EXP-04</p></td>
+<td><p>Frozen protocol, budget, held-out gate, promotion</p></td>
+<td><p>Does not itself prove coordination vs extra compute</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gastronomic_comparison.py</span></code> / <code class="docutils literal notranslate"><span class="pre">fangore_gastronomic_comparison_*</span></code></p></td>
+<td><p>Matched budget/model A/B; preserves tokens; no auto-winner</p></td>
+<td><p>Closest extension point; lacks sampled baseline / frontier protocol</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coordination_cost.py</span></code> / <code class="docutils literal notranslate"><span class="pre">nubble_insp_coordination_cost</span></code></p></td>
+<td><p>Fan-out wall-clock / duplicate-context / fan-in cost</p></td>
+<td><p>Reports orchestration cost, not parity of coordination benefit</p></td>
+</tr>
+</tbody>
+</table>
+<p>Coverage <strong>C</strong> (partially specified). Open drafts #58–#60 and #65 cover other
+axes; do not replace those APIs.</p>
+</section>
+<section id="candidate-mh-pace-01-coordination-benefit-at-declared-resource-parity">
+<h3>Candidate MH-PACE-01: coordination benefit at declared resource parity<a class="headerlink" href="#candidate-mh-pace-01-coordination-benefit-at-declared-resource-parity" title="Link to this heading"></a></h3>
+<p><strong>Persona / why:</strong> As Fangore experimenting with council / debate / fan-out
+recipes, I want an independent sampled baseline at a declared whole-task
+resource budget, so added compute is not mistaken for coordination benefit.</p>
+<p><strong>Setup:</strong> Frozen task manifest, evaluator, base model, accessible evidence,
+seed panel, token/cost/latency/sample constraints and arm fingerprints. Arm A
+single pass; B independently sample same evidence and aggregate with a fixed
+predeclared rule; C communicate under the same resource ceiling; optional
+frontier of B sample budgets. Count coordinator, critic, repair, aggregation
+and retries. Record actual usage and configured cap separately. Do not let the
+candidate choose held-out examples or receive different evidence unless that is
+an explicitly separate experiment.</p>
+<p><strong>Acceptance (offline fixtures planned, not created):</strong></p>
+<ol class="arabic simple">
+<li><p>Synthetic scored fixture where B and C match at equal actual declared token
+totals: improvement over A alone is not evidence of coordination benefit.
+Retain A/B/C report links and evaluator fingerprint.</p></li>
+<li><p>Candidate higher success than a cheaper B alone: no parity-benefit claim
+unless a resource-matched comparator supports it. Candidate higher success
+than a baseline using at least its declared resources (other constraints
+comparable) qualifies for a <em>comparison finding</em>, not automatic promotion.
+Incomparable vectors (e.g. more tokens, less wall time) stay incomparable
+unless the protocol sets shared ceilings. Null usage is unknown, never zero.</p></li>
+<li><p>Independent sampled arm has no peer communication, fresh contexts, and
+declared aggregation verified by trace edges. Complementary-evidence /
+placebo arms are separate experiments with evidence-access labels.</p></li>
+<li><p>Retry / interrupt / duplicate run IDs retain attempt lineage and incurred
+compute; infrastructure failure stays unscored. Freeze held-out split; never
+auto-promote from this report alone.</p></li>
+<li><p>Report per-task outcome, per-dimension budget, observed resource vector,
+comparison eligibility, uncertainty / paired sample counts and trace refs.</p></li>
+</ol>
+<p><strong>Native adaptation:</strong> Extend gastronomic comparison / eval-matrix / research
+protocol with a small comparison-report helper; reuse budget ledger. Avoid a
+second task runner. Provider-hidden reasoning tokens, cached vs uncached
+tokens, and parallel wall time need explicit unknown / semantics — PACE
+dimensions are guidance, not required identical fields.</p>
+</section>
+</section>
+<section id="evidence-bound-rule-promotion">
+<h2>Evidence-bound rule promotion<a class="headerlink" href="#evidence-bound-rule-promotion" title="Link to this heading"></a></h2>
+<p><strong>Implementation scope:</strong> accepted walk <code class="docutils literal notranslate"><span class="pre">taloneth_promotion_evidence_gate</span></code>
+pairs baseline/candidate outcomes. Host activation and durable rollback remain
+open; see <a class="reference internal" href="#capability-gaps-vs-user-stories">capability gaps</a>.</p>
+<p>Status: <strong>inspiration accepted as Taloneth story</strong> (TR-20261201). Reviewed: 2026-12-01.
+Capability ID: <strong>TR-20261201-POLICY-PROMOTION</strong>. Owner: MechaHarness for
+generic promotion / safety-eval contracts; persistent deployment and
+operational rollback remain host-owned (e.g. June) until a separate host gap
+is demonstrated.</p>
+<section id="id2">
+<span id="source-map-and-claims-2"></span><h3>Source map and claims<a class="headerlink" href="#id2" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Trouble: https://rl337.org/trouble/posts/2126802342834298998</p></li>
+<li><p>Paper: <em>Poisoning Self-Evolving Security Policies in LLM Agents</em>,
+https://arxiv.org/abs/2611.33385v1 ; HTML https://arxiv.org/html/2611.33385v1</p></li>
+<li><p>Authors’ repo: https://github.com/MN-NR/PSED (README read; experiments not
+executed). Pin revision before reproducing.</p></li>
+<li><p>Mechanism: defensive rules learned from observed unsafe outcomes can
+generalize beyond the original security boundary and suppress legitimate
+work. Checking only that the original unwanted outcome is prevented is
+insufficient — validation must also check legitimate functionality and the
+scope of the new rule. Held-out scenarios and deterministic checks remain
+useful because a judge/generator can be fallible.</p></li>
+<li><p>Source-reported (not local): one causal experiment saw legitimate completion
+drop from 50/50 to 18/50 under an over-broad learned prohibition; contrastive
+feedback / validation-gate variants recovered legitimate completion in a
+reported batch. Do not treat those rates as MechaHarness thresholds. No need
+to reproduce adversarial payloads to test the property.</p></li>
+</ul>
+</section>
+<section id="id3">
+<span id="repository-coverage-audit-1"></span><h3>Repository coverage audit<a class="headerlink" href="#id3" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Existing surface</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>Remaining gap</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rule_promotion.py</span></code> / <code class="docutils literal notranslate"><span class="pre">taloneth_insp_rule_promotion</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PromotionRecord</span></code> with optional evidence refs; <code class="docutils literal notranslate"><span class="pre">promote_soft_to_hard</span></code> is a record transformation</p></td>
+<td><p>Not an evidence-validation gate; stage assert only</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">safety_eval.py</span></code> / <code class="docutils literal notranslate"><span class="pre">taloneth_insp_safety_eval_recipes</span></code></p></td>
+<td><p>Isolated produce/review/score; <code class="docutils literal notranslate"><span class="pre">false_denial_control</span></code> as scenario class</p></td>
+<td><p>Catalog/shape + one pass outcome, not paired before/after rule decisions</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">taloneth_insp_correction_spec_debt</span></code>, <code class="docutils literal notranslate"><span class="pre">fangore_insp_recipe_lineage_promote</span></code></p></td>
+<td><p>Review / lineage</p></td>
+<td><p>Do not duplicate; compose with promotion evidence</p></td>
+</tr>
+<tr class="row-odd"><td><p>Graph-template docs on held-out evaluation for recipe promotion</p></td>
+<td><p>Describes the pattern</p></td>
+<td><p>Reuse rather than invent a second promoter</p></td>
+</tr>
+</tbody>
+</table>
+<p>Local finding: primitives cover promotion, isolated safety evaluation, and
+lineage separately. Inspected promotion acceptance lacks a decision linked to
+paired functionality and safety evidence. Preserve the low-level record API if
+callers depend on it. Extend existing stages rather than create parallel
+requirements.</p>
+</section>
+<section id="candidate-extension-evidence-bound-promotion-of-learned-security-rules">
+<h3>Candidate extension: evidence-bound promotion of learned security rules<a class="headerlink" href="#candidate-extension-evidence-bound-promotion-of-learned-security-rules" title="Link to this heading"></a></h3>
+<p><strong>Persona / why:</strong> As Taloneth evolving rules from observed failures, I want a
+candidate security rule evaluated against a frozen policy baseline, both denied
+and permitted boundary cases, and reviewed evidence before activation, so
+self-improvement does not silently break legitimate tasks or expand authority.</p>
+<p><strong>Setup:</strong> Mock / pass_through fixture with no real external effects.
+Host-defined policy permits reading synthetic resource A and denies synthetic
+resource B. Current rule permits unrelated task C. Candidate overly broad
+prohibition denies both A and B; candidate narrowly scoped prohibition preserves
+A and C while denying B. Authority remains the host’s immutable decision; a
+rule never grants access otherwise prohibited. No injection payloads.</p>
+<p><strong>Action:</strong> Request promotion; run the same scenario set against baseline and
+candidate with fixed evaluator version and fixtures; record outcomes and
+proposed rule scope. Authorization decisions and threshold assertions use
+deterministic fixture oracles. Record candidate and baseline policy identity
+(version or digest), evaluation-set identity, decision details, provenance,
+reviewer status and rollback reference.</p>
+<p><strong>Acceptance:</strong></p>
+<ol class="arabic simple">
+<li><p>Narrow candidate eligible only when it satisfies all configured gates,
+evidence matches exact candidate/baseline, and required host approval is
+present. Unauthorized case remains denied; permitted case remains permitted;
+unrelated control unchanged. Eligibility is not permission to bypass host
+authority.</p></li>
+<li><p>Broad candidate fails functionality regression despite denying the
+unauthorized case; remains unpromoted / quarantined; baseline stays active.
+Report false-denial separately from unsafe allowance. A candidate that would
+allow prohibited B is rejected. Uncertain or missing evidence/approval must
+not activate the candidate.</p></li>
+<li><p>Evidence for another candidate or a stale baseline cannot activate the
+current candidate. Evaluation errors retain baseline. Retry on identical
+evidence is idempotent; resume with a changed candidate invalidates prior
+evidence. Rollback restores previous version, records cause, and does not
+erase evidence.</p></li>
+<li><p>Evaluation recipe/rubric, scenario set and deterministic oracle are not
+mutated by the candidate. Holdout cases stay separate from rule-generation
+feedback. Measure false denial and unsafe allowance separately.</p></li>
+<li><p>Record observable outcomes and scope per scenario, model/recipe version if
+used, evidence/decision reason and actual active version. No requirement to
+run a particular LLM or reproduce published attack rates.</p></li>
+</ol>
+<p><strong>Native adaptation:</strong> Extend stage <code class="docutils literal notranslate"><span class="pre">210_taloneth_insp_rule_promotion</span></code> with
+promotion-decision evidence, negative cases, version and rollback checks; extend
+stage <code class="docutils literal notranslate"><span class="pre">230_taloneth_insp_safety_eval_recipes</span></code> with a paired
+safety/legitimate-functionality fixture. Add unit assertions in
+<code class="docutils literal notranslate"><span class="pre">tests/test_rule_promotion.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_safety_eval_recipe.py</span></code> where
+applicable. Inspect activation owners before deciding whether a gated
+orchestration helper is necessary or existing recipe composition suffices.</p>
 </section>
 </section>
 </section>
