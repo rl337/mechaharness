@@ -271,6 +271,9 @@
     <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">max_tokens</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">subagent_tools</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="c1"># Optional S1 delivery budget for tool-role messages (MH-CTX-ATTR-01).</span>
+    <span class="n">tool_result_max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">tool_result_required_fields</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">extra</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span></div>
 
 
@@ -311,6 +314,8 @@
         <span class="n">capability_envelope</span><span class="p">:</span> <span class="n">CapabilityEnvelope</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">agent_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">parent_agent_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">resource_ledger</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">resource_authorization_epoch</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">inference</span> <span class="o">=</span> <span class="n">inference</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tools</span> <span class="o">=</span> <span class="n">tools</span>
@@ -327,6 +332,9 @@
             <span class="k">else</span> <span class="n">empty_lifecycle_extension_registry</span><span class="p">()</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">capability_envelope</span> <span class="o">=</span> <span class="n">capability_envelope</span>
+        <span class="c1"># Optional MH-REALM-01 ledger; hosts assign or pass at construct time.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">resource_ledger</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">resource_ledger</span> <span class="ow">or</span> <span class="p">[])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">resource_authorization_epoch</span> <span class="o">=</span> <span class="n">resource_authorization_epoch</span>
         <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">subagent_tools</span><span class="p">:</span>
             <span class="n">install_subagent_tools</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tools</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">event_log</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_id</span><span class="p">)</span></div>
 
@@ -784,6 +792,37 @@
                 <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_emit_tool_result</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">run_id</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">tool</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
                 <span class="k">continue</span>
+            <span class="n">resource_id</span> <span class="o">=</span> <span class="n">effective_args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resource_id"</span><span class="p">)</span>
+            <span class="n">operation</span> <span class="o">=</span> <span class="n">effective_args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"operation"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">resource_ledger</span>
+                <span class="ow">and</span> <span class="n">resource_id</span>
+                <span class="ow">and</span> <span class="n">operation</span>
+            <span class="p">):</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.resource_effect_revalidation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                    <span class="n">revalidate_resource_effect</span><span class="p">,</span>
+                <span class="p">)</span>
+
+                <span class="n">bound</span> <span class="o">=</span> <span class="n">revalidate_resource_effect</span><span class="p">(</span>
+                    <span class="n">ledger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">resource_ledger</span><span class="p">,</span>
+                    <span class="n">effect</span><span class="o">=</span><span class="p">{</span>
+                        <span class="s2">"resource_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">resource_id</span><span class="p">),</span>
+                        <span class="s2">"operation"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">operation</span><span class="p">),</span>
+                    <span class="p">},</span>
+                    <span class="n">authorization_epoch</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">resource_authorization_epoch</span> <span class="ow">or</span> <span class="s2">"0"</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">bound</span><span class="p">[</span><span class="s2">"decision"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"allow"</span><span class="p">:</span>
+                    <span class="n">result</span> <span class="o">=</span> <span class="n">ToolResult</span><span class="p">(</span>
+                        <span class="n">tool_call_id</span><span class="o">=</span><span class="n">call</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+                        <span class="n">content</span><span class="o">=</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"Permission denied for </span><span class="si">{</span><span class="n">tool</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: "</span>
+                            <span class="sa">f</span><span class="s2">"resource_scope:</span><span class="si">{</span><span class="n">bound</span><span class="p">[</span><span class="s1">'reason'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+                        <span class="p">),</span>
+                        <span class="n">is_error</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_emit_tool_result</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">run_id</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">tool</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+                    <span class="k">continue</span>
             <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">tools</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">effective_name</span><span class="p">,</span> <span class="n">effective_args</span><span class="p">,</span> <span class="n">call</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
             <span class="n">cost</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">cost</span><span class="o">.</span><span class="n">price_tool</span><span class="p">(</span>
@@ -827,10 +866,45 @@
 <div class="viewcode-block" id="AbstractHarness.tool_result_message">
 <a class="viewcode-back" href="../../../api/harness.html#mechaharness.harness.base.AbstractHarness.tool_result_message">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">tool_result_message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">result</span><span class="p">:</span> <span class="n">ToolResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ChatMessage</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Hook: families may encode tool results differently."""</span>
+<span class="w">        </span><span class="sd">"""Hook: families may encode tool results differently.</span>
+
+<span class="sd">        When ``tool_result_max_chars`` or ``tool_result_required_fields`` are set,</span>
+<span class="sd">        apply schema-aware S1 delivery so truncated JSON cannot silently pass.</span>
+<span class="sd">        """</span>
+        <span class="n">content</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">content</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool_result_max_chars</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool_result_required_fields</span>
+        <span class="p">):</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.structured_tool_delivery</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">deliver_structured_tool_content</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">produced</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">content</span>
+            <span class="n">stripped</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span>
+            <span class="k">if</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"{"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"["</span><span class="p">):</span>
+                <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">produced</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+                <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">:</span>
+                    <span class="n">produced</span> <span class="o">=</span> <span class="n">content</span>
+            <span class="n">delivery</span> <span class="o">=</span> <span class="n">deliver_structured_tool_content</span><span class="p">(</span>
+                <span class="n">produced</span><span class="p">,</span>
+                <span class="n">required_fields</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool_result_required_fields</span><span class="p">),</span>
+                <span class="n">max_chars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool_result_max_chars</span><span class="p">,</span>
+                <span class="n">observation_id</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">tool_call_id</span> <span class="ow">or</span> <span class="s2">"obs:tool"</span><span class="p">,</span>
+                <span class="n">structured</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">content</span> <span class="o">=</span> <span class="n">delivery</span><span class="p">[</span><span class="s2">"delivered_content"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">delivery</span><span class="p">[</span><span class="s2">"deficit"</span><span class="p">]:</span>
+                <span class="n">content</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"[structured_deficit omitted=</span><span class="si">{</span><span class="n">delivery</span><span class="p">[</span><span class="s1">'omitted_fields'</span><span class="p">]</span><span class="si">}</span><span class="s2">] "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">content</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
         <span class="k">return</span> <span class="n">ChatMessage</span><span class="p">(</span>
             <span class="n">role</span><span class="o">=</span><span class="n">Role</span><span class="o">.</span><span class="n">TOOL</span><span class="p">,</span>
-            <span class="n">content</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">content</span><span class="p">,</span>
+            <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
             <span class="n">tool_call_id</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span>
         <span class="p">)</span></div>
 </div>

@@ -189,30 +189,38 @@
 <span class="sd">A correct file can hide a dropped tool error, and a faithful harness can still</span>
 <span class="sd">deliver a wrong answer. Missing observations stay ``unknown``; they are not</span>
 <span class="sd">rewritten as a pass or as an infrastructure failure.</span>
+
+<span class="sd">When independent observation surfaces are supplied, harness fidelity is derived</span>
+<span class="sd">from :func:`~mechaharness.trace_reconciliation.reconcile_traces` rather than a</span>
+<span class="sd">caller boolean (MH-TRACE-01).</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.eval_evidence</span><span class="w"> </span><span class="kn">import</span> <span class="n">Claim</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.evaluation_outcome</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvaluationOutcome</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.trace_reconciliation</span><span class="w"> </span><span class="kn">import</span> <span class="n">ObservationSurface</span><span class="p">,</span> <span class="n">reconcile_traces</span>
 
 <span class="n">LayerStatus</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"pass"</span><span class="p">,</span> <span class="s2">"fail"</span><span class="p">,</span> <span class="s2">"unknown"</span><span class="p">,</span> <span class="s2">"unscored"</span><span class="p">]</span>
-<span class="n">Attribution</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"none"</span><span class="p">,</span> <span class="s2">"hypothesis"</span><span class="p">,</span> <span class="s2">"caller_asserted"</span><span class="p">]</span>
+<span class="n">Attribution</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"none"</span><span class="p">,</span> <span class="s2">"hypothesis"</span><span class="p">,</span> <span class="s2">"caller_asserted"</span><span class="p">,</span> <span class="s2">"trace_reconciled"</span><span class="p">]</span>
+<span class="n">EvidenceOrigin</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"caller_supplied"</span><span class="p">,</span> <span class="s2">"trace_reconciled"</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="LayeredEvaluation">
 <a class="viewcode-back" href="../../api/research_helpers.html#mechaharness.layered_verdict.LayeredEvaluation">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">LayeredEvaluation</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Typed report over existing evaluation claims; supplied claims are not observations."""</span>
+<span class="w">    </span><span class="sd">"""Typed report over evaluation claims with an evidence origin."""</span>
 
     <span class="n">task</span><span class="p">:</span> <span class="n">Claim</span>
     <span class="n">harness</span><span class="p">:</span> <span class="n">Claim</span>
     <span class="n">outcome</span><span class="p">:</span> <span class="n">EvaluationOutcome</span>
     <span class="n">causal_support</span><span class="p">:</span> <span class="n">Claim</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">evidence_origin</span><span class="p">:</span> <span class="n">EvidenceOrigin</span> <span class="o">=</span> <span class="s2">"caller_supplied"</span>
 
 <div class="viewcode-block" id="LayeredEvaluation.report">
 <a class="viewcode-back" href="../../api/research_helpers.html#mechaharness.layered_verdict.LayeredEvaluation.report">[docs]</a>
@@ -222,20 +230,61 @@
         <span class="n">harness_status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">harness</span><span class="o">.</span><span class="n">status</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">unscored</span> <span class="k">else</span> <span class="s2">"unscored"</span>
         <span class="n">attribution</span><span class="p">:</span> <span class="n">Attribution</span> <span class="o">=</span> <span class="s2">"none"</span>
         <span class="k">if</span> <span class="n">task_status</span> <span class="o">==</span> <span class="s2">"fail"</span> <span class="ow">and</span> <span class="n">harness_status</span> <span class="o">==</span> <span class="s2">"fail"</span><span class="p">:</span>
-            <span class="n">attribution</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="s2">"caller_asserted"</span>
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">causal_support</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">causal_support</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"pass"</span>
-                <span class="k">else</span> <span class="s2">"hypothesis"</span>
-            <span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">evidence_origin</span> <span class="o">==</span> <span class="s2">"trace_reconciled"</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">causal_support</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">attribution</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="s2">"trace_reconciled"</span>
+                    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">causal_support</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"pass"</span>
+                    <span class="k">else</span> <span class="s2">"hypothesis"</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">causal_support</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">causal_support</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"pass"</span><span class="p">:</span>
+                <span class="n">attribution</span> <span class="o">=</span> <span class="s2">"caller_asserted"</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">attribution</span> <span class="o">=</span> <span class="s2">"hypothesis"</span>
         <span class="k">return</span> <span class="p">{</span>
             <span class="s2">"task"</span><span class="p">:</span> <span class="n">task_status</span><span class="p">,</span>
             <span class="s2">"harness"</span><span class="p">:</span> <span class="n">harness_status</span><span class="p">,</span>
             <span class="s2">"clean"</span><span class="p">:</span> <span class="n">task_status</span> <span class="o">==</span> <span class="s2">"pass"</span> <span class="ow">and</span> <span class="n">harness_status</span> <span class="o">==</span> <span class="s2">"pass"</span><span class="p">,</span>
             <span class="s2">"infrastructure_failure"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">outcome</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"execution_failure"</span><span class="p">,</span>
             <span class="s2">"attribution"</span><span class="p">:</span> <span class="n">attribution</span><span class="p">,</span>
-            <span class="s2">"evidence_origin"</span><span class="p">:</span> <span class="s2">"caller_supplied"</span><span class="p">,</span>
+            <span class="s2">"evidence_origin"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">evidence_origin</span><span class="p">,</span>
         <span class="p">}</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="harness_fidelity_from_traces">
+<a class="viewcode-back" href="../../api/research_helpers.html#mechaharness.layered_verdict.harness_fidelity_from_traces">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">harness_fidelity_from_traces</span><span class="p">(</span>
+    <span class="n">surfaces</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">ObservationSurface</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Claim</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Derive a harness-fidelity claim from independent observation surfaces."""</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">s</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">ObservationSurface</span><span class="p">)</span> <span class="k">else</span> <span class="n">ObservationSurface</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">surfaces</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">parsed</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Claim</span><span class="p">(</span>
+            <span class="nb">id</span><span class="o">=</span><span class="s2">"harness"</span><span class="p">,</span>
+            <span class="n">statement</span><span class="o">=</span><span class="s2">"harness fidelity unknown: no observation surfaces"</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="s2">"unknown"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="n">report</span> <span class="o">=</span> <span class="n">reconcile_traces</span><span class="p">(</span><span class="n">parsed</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"agree"</span><span class="p">:</span>
+        <span class="n">status</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"pass"</span><span class="p">,</span> <span class="s2">"fail"</span><span class="p">,</span> <span class="s2">"unknown"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"pass"</span>
+        <span class="n">statement</span> <span class="o">=</span> <span class="s2">"independent traces agree"</span>
+    <span class="k">elif</span> <span class="n">report</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"conflict"</span><span class="p">:</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="s2">"fail"</span>
+        <span class="n">statement</span> <span class="o">=</span> <span class="s2">"independent traces conflict"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="s2">"fail"</span>
+        <span class="n">statement</span> <span class="o">=</span> <span class="s2">"independent traces missing events"</span>
+    <span class="k">return</span> <span class="n">Claim</span><span class="p">(</span>
+        <span class="nb">id</span><span class="o">=</span><span class="s2">"harness"</span><span class="p">,</span>
+        <span class="n">statement</span><span class="o">=</span><span class="n">statement</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="p">,</span>
+        <span class="n">evidence_refs</span><span class="o">=</span><span class="p">[</span><span class="sa">f</span><span class="s2">"reconcile:</span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">status</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
+        <span class="o">+</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"surface:</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">surfaces</span><span class="p">],</span>
+    <span class="p">)</span></div>
 
 
 
@@ -248,14 +297,13 @@
     <span class="n">harness_observed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">infrastructure_failure</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">trace_supports_cause</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">surfaces</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">ObservationSurface</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Combine caller-supplied task and harness verdicts for one run.</span>
+<span class="w">    </span><span class="sd">"""Combine task and harness verdicts for one run.</span>
 
-<span class="sd">    The caller evaluates task success and trace fidelity before calling this</span>
-<span class="sd">    helper. Missing harness observations yield ``unknown``; an infrastructure</span>
-<span class="sd">    failure leaves both layers ``unscored``. A run is clean only if both pass.</span>
-<span class="sd">    ``attribution='caller_asserted'`` records the caller's ``trace_supports_cause``</span>
-<span class="sd">    assertion when both fail; this helper does not inspect causal evidence.</span>
+<span class="sd">    When ``surfaces`` is provided, harness status comes from trace</span>
+<span class="sd">    reconciliation and ``evidence_origin`` is ``trace_reconciled``. Otherwise</span>
+<span class="sd">    behavior matches the caller-supplied helper (MH-TRACE-01 offline path).</span>
 
 <span class="sd">    Example:</span>
 <span class="sd">        &gt;&gt;&gt; lucky = score_layers(task="pass", harness="fail")</span>
@@ -271,6 +319,24 @@
         <span class="k">if</span> <span class="n">infrastructure_failure</span>
         <span class="k">else</span> <span class="p">(</span><span class="s2">"success"</span> <span class="k">if</span> <span class="n">task</span> <span class="o">==</span> <span class="s2">"pass"</span> <span class="k">else</span> <span class="s2">"task_failure"</span><span class="p">)</span>
     <span class="p">)</span>
+    <span class="k">if</span> <span class="n">surfaces</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">harness_claim</span> <span class="o">=</span> <span class="n">harness_fidelity_from_traces</span><span class="p">(</span><span class="n">surfaces</span><span class="p">)</span>
+        <span class="n">causal</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">task</span> <span class="o">==</span> <span class="s2">"fail"</span> <span class="ow">and</span> <span class="n">harness_claim</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"fail"</span><span class="p">:</span>
+            <span class="n">causal</span> <span class="o">=</span> <span class="n">Claim</span><span class="p">(</span>
+                <span class="nb">id</span><span class="o">=</span><span class="s2">"cause"</span><span class="p">,</span>
+                <span class="n">statement</span><span class="o">=</span><span class="s2">"trace reconciliation supports linked failure"</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="s2">"pass"</span> <span class="k">if</span> <span class="n">harness_claim</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"fail"</span> <span class="k">else</span> <span class="s2">"unknown"</span><span class="p">,</span>
+                <span class="n">evidence_refs</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">harness_claim</span><span class="o">.</span><span class="n">evidence_refs</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">LayeredEvaluation</span><span class="p">(</span>
+            <span class="n">task</span><span class="o">=</span><span class="n">Claim</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">"task"</span><span class="p">,</span> <span class="n">statement</span><span class="o">=</span><span class="s2">"task succeeded"</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">task</span><span class="p">),</span>
+            <span class="n">harness</span><span class="o">=</span><span class="n">harness_claim</span><span class="p">,</span>
+            <span class="n">outcome</span><span class="o">=</span><span class="n">outcome</span><span class="p">,</span>
+            <span class="n">causal_support</span><span class="o">=</span><span class="n">causal</span><span class="p">,</span>
+            <span class="n">evidence_origin</span><span class="o">=</span><span class="s2">"trace_reconciled"</span><span class="p">,</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">report</span><span class="p">()</span>
+
     <span class="k">return</span> <span class="n">LayeredEvaluation</span><span class="p">(</span>
         <span class="n">task</span><span class="o">=</span><span class="n">Claim</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">"task"</span><span class="p">,</span> <span class="n">statement</span><span class="o">=</span><span class="s2">"task succeeded"</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">task</span><span class="p">),</span>
         <span class="n">harness</span><span class="o">=</span><span class="n">Claim</span><span class="p">(</span>
@@ -284,6 +350,7 @@
             <span class="k">if</span> <span class="n">trace_supports_cause</span>
             <span class="k">else</span> <span class="kc">None</span>
         <span class="p">),</span>
+        <span class="n">evidence_origin</span><span class="o">=</span><span class="s2">"caller_supplied"</span><span class="p">,</span>
     <span class="p">)</span><span class="o">.</span><span class="n">report</span><span class="p">()</span></div>
 
 </pre></div>

@@ -386,6 +386,8 @@
 
 <span class="sd">    ``bag`` is a mutable :class:`~mechaharness.walk_bag.WalkBag` held by the</span>
 <span class="sd">    frozen context (register ABI for node→node data; see ``walk_bag``).</span>
+<span class="sd">    ``resource_ledger`` is the host-supplied ``{resource_id, operation}`` set</span>
+<span class="sd">    checked at effect time when a node payload declares a resource (MH-REALM-01).</span>
 <span class="sd">    """</span>
 
     <span class="n">graph</span><span class="p">:</span> <span class="n">ExecutionGraph</span>
@@ -396,7 +398,9 @@
     <span class="n">envelope</span><span class="p">:</span> <span class="n">CapabilityEnvelope</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">config_fingerprint</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">bag</span><span class="p">:</span> <span class="n">WalkBag</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">WalkBag</span><span class="p">)</span>
-    <span class="n">pause</span><span class="p">:</span> <span class="n">_PauseMarkers</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">_PauseMarkers</span><span class="p">)</span></div>
+    <span class="n">pause</span><span class="p">:</span> <span class="n">_PauseMarkers</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">_PauseMarkers</span><span class="p">)</span>
+    <span class="n">resource_ledger</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="n">resource_authorization_epoch</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
 
@@ -763,6 +767,10 @@
         <span class="c1"># Optional live authorization epoch source (e.g. grant-revocation counter);</span>
         <span class="c1"># assigned post-inject like ``fingerprint_parts`` (Callable is not injectable).</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">live_authorization_epoch</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Optional host resource ledger for MH-REALM-01 effect-time binding</span>
+        <span class="c1"># (list of ``{resource_id, operation}``); assigned post-inject.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">resource_ledger</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">resource_authorization_epoch</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_diagnostics</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"reconciliation_invoked"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
             <span class="s2">"runner_reentered"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
@@ -887,6 +895,8 @@
         <span class="n">skip_linkage</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">parent_run_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">control</span><span class="p">:</span> <span class="n">RunControl</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">resource_ledger</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">resource_authorization_epoch</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GraphResult</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Execute ``graph`` until completion, denial, stall, budget failure, or pause.</span>
 
@@ -909,6 +919,19 @@
         <span class="n">rid</span> <span class="o">=</span> <span class="n">run_id</span> <span class="ow">or</span> <span class="n">graph</span><span class="o">.</span><span class="n">id</span>
         <span class="n">ledger</span> <span class="o">=</span> <span class="n">budget</span> <span class="k">if</span> <span class="n">budget</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Budget</span><span class="p">(</span><span class="n">budget_policy</span><span class="p">)</span>
         <span class="n">frames</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">AsyncGenerator</span><span class="p">[</span><span class="n">_FrameCall</span> <span class="o">|</span> <span class="n">GraphResult</span><span class="p">,</span> <span class="n">GraphResult</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">run_resource_ledger</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+            <span class="nb">dict</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="n">resource_ledger</span>
+                <span class="k">if</span> <span class="n">resource_ledger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">resource_ledger</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">run_resource_epoch</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">resource_authorization_epoch</span>
+            <span class="k">if</span> <span class="n">resource_authorization_epoch</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">resource_authorization_epoch</span>
+        <span class="p">)</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="n">call</span><span class="p">:</span> <span class="n">_FrameCall</span><span class="p">,</span> <span class="n">parent</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">parent_trace</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trace_contexts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span> <span class="k">if</span> <span class="n">parent</span> <span class="k">else</span> <span class="kc">None</span>
@@ -923,6 +946,8 @@
                 <span class="n">call</span><span class="o">.</span><span class="n">graph</span><span class="p">,</span> <span class="n">rid</span><span class="o">=</span><span class="n">call</span><span class="o">.</span><span class="n">run_id</span><span class="p">,</span> <span class="n">budget_policy</span><span class="o">=</span><span class="n">budget_policy</span><span class="p">,</span> <span class="n">budget</span><span class="o">=</span><span class="n">ledger</span><span class="p">,</span>
                 <span class="n">resume</span><span class="o">=</span><span class="n">call</span><span class="o">.</span><span class="n">resume</span><span class="p">,</span> <span class="n">envelope</span><span class="o">=</span><span class="n">envelope</span><span class="p">,</span> <span class="n">skip_linkage</span><span class="o">=</span><span class="n">call</span><span class="o">.</span><span class="n">skip_linkage</span><span class="p">,</span>
                 <span class="n">control</span><span class="o">=</span><span class="n">call</span><span class="o">.</span><span class="n">control</span><span class="p">,</span> <span class="n">frame_path</span><span class="o">=</span><span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">call</span><span class="o">.</span><span class="n">run_id</span><span class="p">],</span>
+                <span class="n">resource_ledger</span><span class="o">=</span><span class="n">run_resource_ledger</span><span class="p">,</span>
+                <span class="n">resource_authorization_epoch</span><span class="o">=</span><span class="n">run_resource_epoch</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">frames</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">call</span><span class="o">.</span><span class="n">run_id</span><span class="p">,</span> <span class="n">frame</span><span class="p">))</span>
 
@@ -972,6 +997,8 @@
         <span class="n">skip_linkage</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
         <span class="n">control</span><span class="p">:</span> <span class="n">RunControl</span><span class="p">,</span>
         <span class="n">frame_path</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+        <span class="n">resource_ledger</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+        <span class="n">resource_authorization_epoch</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncGenerator</span><span class="p">[</span><span class="n">_FrameCall</span> <span class="o">|</span> <span class="n">GraphResult</span><span class="p">,</span> <span class="n">GraphResult</span><span class="p">]:</span>
         <span class="n">ledger</span> <span class="o">=</span> <span class="n">budget</span> <span class="k">if</span> <span class="n">budget</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Budget</span><span class="p">(</span><span class="n">budget_policy</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_diagnostics</span> <span class="o">=</span> <span class="p">{</span>
@@ -1094,6 +1121,8 @@
             <span class="n">envelope</span><span class="o">=</span><span class="n">envelope</span><span class="p">,</span>
             <span class="n">config_fingerprint</span><span class="o">=</span><span class="n">fingerprint</span><span class="p">,</span>
             <span class="n">bag</span><span class="o">=</span><span class="n">WalkBag</span><span class="o">.</span><span class="n">deserialize</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">walk_bag</span><span class="p">),</span>
+            <span class="n">resource_ledger</span><span class="o">=</span><span class="n">resource_ledger</span><span class="p">,</span>
+            <span class="n">resource_authorization_epoch</span><span class="o">=</span><span class="n">resource_authorization_epoch</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_emit</span><span class="p">(</span>
             <span class="n">GraphStart</span><span class="p">,</span>
@@ -1553,6 +1582,19 @@
 
         <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool_phase"</span><span class="p">,</span> <span class="s2">"execute"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"execute"</span><span class="p">:</span>
             <span class="c1"># Authority may have lapsed since planning/approval/checkpoint (MH-DOTS-02).</span>
+            <span class="c1"># When payload names a resource and the run carries a ledger, bind at</span>
+            <span class="c1"># effect time (MH-REALM-01) before dispatch.</span>
+            <span class="c1"># Prefer resource_operation — bare ``operation`` is reserved for linkage.</span>
+            <span class="n">resource_id</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resource_id"</span><span class="p">)</span>
+            <span class="n">operation</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resource_operation"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="s2">"resource_op"</span>
+            <span class="p">)</span>
+            <span class="n">resource_effect</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">resource_id</span> <span class="ow">and</span> <span class="n">operation</span> <span class="ow">and</span> <span class="n">context</span><span class="o">.</span><span class="n">resource_ledger</span><span class="p">:</span>
+                <span class="n">resource_effect</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="s2">"resource_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">resource_id</span><span class="p">),</span>
+                    <span class="s2">"operation"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">operation</span><span class="p">),</span>
+                <span class="p">}</span>
             <span class="n">revalidation</span> <span class="o">=</span> <span class="n">revalidate_before_effect</span><span class="p">(</span>
                 <span class="n">envelope</span><span class="o">=</span><span class="n">context</span><span class="o">.</span><span class="n">envelope</span><span class="p">,</span>
                 <span class="n">required_grants</span><span class="o">=</span><span class="n">grants</span><span class="p">,</span>
@@ -1566,6 +1608,12 @@
                     <span class="n">required</span><span class="p">,</span>
                     <span class="n">tool_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"graph_node:</span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
                     <span class="n">run_id</span><span class="o">=</span><span class="n">context</span><span class="o">.</span><span class="n">run_id</span><span class="p">,</span>
+                <span class="p">),</span>
+                <span class="n">resource_ledger</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">resource_ledger</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="n">resource_effect</span><span class="o">=</span><span class="n">resource_effect</span><span class="p">,</span>
+                <span class="n">resource_authorization_epoch</span><span class="o">=</span><span class="n">context</span><span class="o">.</span><span class="n">resource_authorization_epoch</span><span class="p">,</span>
+                <span class="n">child_widens_resources</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span>
+                    <span class="n">node</span><span class="o">.</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"child_widens_resources"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
                 <span class="p">),</span>
             <span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">revalidation</span><span class="o">.</span><span class="n">ok</span><span class="p">:</span>

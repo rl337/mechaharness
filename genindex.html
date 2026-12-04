@@ -425,6 +425,8 @@
 <h2 id="C">C</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/types.html#mechaharness.core.types.Usage.cached_tokens">cached_tokens (mechaharness.core.types.Usage attribute)</a>
+</li>
       <li><a href="api/graph_executor.html#mechaharness.graph_executor.CallableGraphNodeRunner">CallableGraphNodeRunner (class in mechaharness.graph_executor)</a>
 </li>
       <li><a href="api/access.html#mechaharness.core.access.CapabilityProfile.capabilities">capabilities (mechaharness.core.access.CapabilityProfile attribute)</a>
@@ -657,10 +659,10 @@
 </li>
       <li><a href="api/events.html#mechaharness.core.events.Event">Event (class in mechaharness.core.events)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/types.html#mechaharness.core.types.Usage.event_payload">event_payload() (mechaharness.core.types.Usage method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/events.html#mechaharness.core.events.event_type_key">event_type_key() (in module mechaharness.core.events)</a>
 </li>
       <li><a href="api/events.html#mechaharness.core.events.EventLog">EventLog (class in mechaharness.core.events)</a>
@@ -680,7 +682,11 @@
       <li><a href="api/graph_executor.html#mechaharness.graph_executor.NodeOutcome.evidence">evidence (mechaharness.graph_executor.NodeOutcome attribute)</a>
 </li>
       <li><a href="api/research_helpers.html#mechaharness.authority_admission.AdmissionReport.evidence_origin">evidence_origin (mechaharness.authority_admission.AdmissionReport attribute)</a>
+
+      <ul>
+        <li><a href="api/research_helpers.html#mechaharness.layered_verdict.LayeredEvaluation.evidence_origin">(mechaharness.layered_verdict.LayeredEvaluation attribute)</a>
 </li>
+      </ul></li>
       <li><a href="api/tools.html#mechaharness.tools.base.ToolRegistry.execute">execute() (mechaharness.tools.base.ToolRegistry method)</a>
 </li>
       <li><a href="api/harness.html#mechaharness.harness.base.AbstractHarness.execute_tools">execute_tools() (mechaharness.harness.base.AbstractHarness method)</a>
@@ -968,6 +974,8 @@
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/config.html#mechaharness.config.Settings.harness_family">harness_family (mechaharness.config.Settings attribute)</a>
+</li>
+      <li><a href="api/research_helpers.html#mechaharness.layered_verdict.harness_fidelity_from_traces">harness_fidelity_from_traces() (in module mechaharness.layered_verdict)</a>
 </li>
       <li><a href="api/harness.html#mechaharness.harness.base.HarnessConfig">HarnessConfig (class in mechaharness.harness.base)</a>
 </li>
@@ -1735,16 +1743,20 @@
         <li><a href="api/graph_executor.html#mechaharness.graph_executor.GraphNodeRunner.required_grants">(mechaharness.graph_executor.GraphNodeRunner method)</a>
 </li>
       </ul></li>
+      <li><a href="api/graph_executor.html#mechaharness.graph_executor.GraphRunContext.resource_authorization_epoch">resource_authorization_epoch (mechaharness.graph_executor.GraphRunContext attribute)</a>
+</li>
       <li><a href="api/research_helpers.html#mechaharness.authority_admission.ResourceOperation.resource_id">resource_id (mechaharness.authority_admission.ResourceOperation attribute)</a>
+</li>
+      <li><a href="api/graph_executor.html#mechaharness.graph_executor.GraphRunContext.resource_ledger">resource_ledger (mechaharness.graph_executor.GraphRunContext attribute)</a>
 </li>
       <li><a href="api/research_helpers.html#mechaharness.authority_admission.ResourceOperation">ResourceOperation (class in mechaharness.authority_admission)</a>
 </li>
       <li><a href="api/graph_executor.html#mechaharness.graph_executor.GraphFailureAction.RETRY">RETRY (mechaharness.graph_executor.GraphFailureAction attribute)</a>
 </li>
-      <li><a href="api/research_helpers.html#mechaharness.authority_admission.review_admission">review_admission() (in module mechaharness.authority_admission)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/research_helpers.html#mechaharness.authority_admission.review_admission">review_admission() (in module mechaharness.authority_admission)</a>
+</li>
       <li><a href="api/external_effect.html#mechaharness.external_effect.EffectRecord.revision">revision (mechaharness.external_effect.EffectRecord attribute)</a>
 </li>
       <li><a href="api/types.html#mechaharness.core.types.Role">Role (class in mechaharness.core.types)</a>
@@ -1903,12 +1915,16 @@
 </li>
       <li><a href="api/inference.html#mechaharness.inference.openai_request.OpenAIRequestCapabilities.tool_reasoning_effort">tool_reasoning_effort (mechaharness.inference.openai_request.OpenAIRequestCapabilities attribute)</a>
 </li>
+      <li><a href="api/harness.html#mechaharness.harness.base.HarnessConfig.tool_result_max_chars">tool_result_max_chars (mechaharness.harness.base.HarnessConfig attribute)</a>
+</li>
       <li><a href="api/harness.html#mechaharness.harness.base.AbstractHarness.tool_result_message">tool_result_message() (mechaharness.harness.base.AbstractHarness method)</a>
 </li>
-      <li><a href="api/access.html#mechaharness.core.access.CapabilityKind.TOOL_USE">TOOL_USE (mechaharness.core.access.CapabilityKind attribute)</a>
+      <li><a href="api/harness.html#mechaharness.harness.base.HarnessConfig.tool_result_required_fields">tool_result_required_fields (mechaharness.harness.base.HarnessConfig attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/access.html#mechaharness.core.access.CapabilityKind.TOOL_USE">TOOL_USE (mechaharness.core.access.CapabilityKind attribute)</a>
+</li>
       <li><a href="api/events.html#mechaharness.core.events.ToolCall">ToolCall (class in mechaharness.core.events)</a>
 
       <ul>
