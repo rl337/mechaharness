@@ -1,0 +1,42 @@
+id: fangore_ctx_attr_schema_compaction
+suite: fangore_context_memory
+persona: fangore
+title: Distill structured tool JSON without silent field loss
+narrative: >
+  Fangore starts the CLI host with family pass_through and backend mock. He
+  runs staged compaction on a tool-role message whose JSON carries a late
+  required field. Under a tight distill budget the helper discloses a
+  structured_deficit instead of presenting broken JSON as success.
+implementation: >
+  DefaultStagedCompaction uses deliver_structured_tool_content for tool-role
+  JSON (MH-CTX-ATTR-01). Product verb context_compaction_staged with
+  required_fields.
+validation: >
+  Harness user_story stage 090_fangore_ctx_attr_schema_compaction. Unit cases in
+  tests/test_structured_tool_delivery.py.
+footnotes:
+- id: insp-ctx-schema
+  label: Trouble context attrition schema distill (MH-CTX-ATTR-01)
+  url: https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble.md#context-attrition
+  note: Schema-aware distill in DefaultStagedCompaction
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    context_compaction_staged:
+      required_fields: [late]
+      distill_max_chars: 30
+      messages:
+      - role: tool
+        tool_call_id: t1
+        content: '{"early":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","late":2}'
+complete:
+  expect:
+  - kind: contains
+    key: discarded_classes
+    value: structured_deficit
+cleanup: []

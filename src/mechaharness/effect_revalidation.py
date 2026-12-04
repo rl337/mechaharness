@@ -22,12 +22,13 @@ immediately before an ``execute``-phase effect::
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 
 from pydantic import BaseModel
 
 from mechaharness.capability_envelope import CapabilityEnvelope
+from mechaharness.resource_effect_revalidation import revalidate_resource_effect
 
 
 class EffectRevalidation(BaseModel):
@@ -44,8 +45,17 @@ def revalidate_before_effect(
     live_authorization_epoch: int | None = None,
     access_allows: Callable[[Sequence[object]], bool] | None = None,
     now: datetime | None = None,
+    resource_ledger: Sequence[Mapping[str, str]] | None = None,
+    resource_effect: Mapping[str, str] | None = None,
+    resource_authorization_epoch: str | None = None,
+    child_widens_resources: bool = False,
 ) -> EffectRevalidation:
-    """Fail closed if authority lapsed between planning and the effect."""
+    """Fail closed if authority lapsed between planning and the effect.
+
+    When ``resource_effect`` and ``resource_ledger`` are both supplied, also
+    bind the effect to a concrete resource identity (MH-REALM-01). Omitting
+    either skips resource binding so existing callers stay unchanged.
+    """
     if envelope is not None:
         issue = envelope.authority_issue(
             required_grants=required_grants,
@@ -56,4 +66,21 @@ def revalidate_before_effect(
             return EffectRevalidation(ok=False, reason=issue)
     if access_allows is not None and not access_allows(required_grants):
         return EffectRevalidation(ok=False, reason="access_revoked")
+    if resource_effect is not None and resource_ledger is not None:
+        epoch = resource_authorization_epoch
+        if epoch is None and live_authorization_epoch is not None:
+            epoch = str(live_authorization_epoch)
+        if not epoch:
+            epoch = "0"
+        bound = revalidate_resource_effect(
+            ledger=[dict(row) for row in resource_ledger],
+            effect=dict(resource_effect),
+            authorization_epoch=epoch,
+            effect_epoch=None,
+            child_widens_resources=child_widens_resources,
+        )
+        if bound["decision"] != "allow":
+            return EffectRevalidation(
+                ok=False, reason=f"resource_scope:{bound['reason']}"
+            )
     return EffectRevalidation(ok=True)

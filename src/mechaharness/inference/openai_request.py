@@ -69,11 +69,13 @@ class PreparedOpenAIRequest:
     body: dict[str, Any]
     omitted_fields: tuple[str, ...]
 
-    def diagnostics(self) -> dict[str, Any]:
+    def diagnostics(self, *, cached_tokens: int | None = None) -> dict[str, Any]:
+        """Privacy-safe request diagnostics; optional response cache counter."""
         return {
             "request_body_digest": content_digest(self.body),
             "omitted_fields": list(self.omitted_fields),
-            "provider_cache_observed": False,
+            "provider_cache_observed": cached_tokens is not None,
+            "cached_tokens": cached_tokens,
         }
 
 

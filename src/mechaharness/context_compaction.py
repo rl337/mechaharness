@@ -24,10 +24,13 @@ MechaHarness provides a strategy ABC and a default staged pipeline::
 
 from __future__ import annotations
 
+import json
 from abc import ABC, abstractmethod
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from mechaharness.structured_tool_delivery import deliver_structured_tool_content
 
 CompactionStage = Literal["lossless", "distill", "lossy"]
 
@@ -38,6 +41,11 @@ class CompactionInput(BaseModel):
     messages: list[dict[str, Any]] = Field(default_factory=list)
     max_messages: int | None = None
     max_chars: int | None = None
+    # When set, tool-role JSON is distilled via schema-aware delivery instead of
+    # a blind prefix slice (MH-CTX-ATTR-01).
+    required_fields: list[str] = Field(default_factory=list)
+    structured_tool_roles: list[str] = Field(default_factory=lambda: ["tool"])
+    distill_max_chars: int = 200
 
 
 class CompactionResult(BaseModel):
@@ -62,6 +70,7 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
         messages = [dict(m) for m in inp.messages]
         stages: list[CompactionStage] = []
         discarded: list[str] = []
+        deficits: list[dict[str, Any]] = []
 
         # Lossless: drop exact duplicate adjacent user contents
         deduped: list[dict[str, Any]] = []
@@ -78,16 +87,49 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
             stages.append("lossless")
         messages = deduped
 
-        # Distill: truncate very long contents
+        # Distill: schema-aware for structured tool roles; otherwise prefix.
+        structured_roles = set(inp.structured_tool_roles)
         distilled: list[dict[str, Any]] = []
         for msg in messages:
             content = msg.get("content")
-            if isinstance(content, str) and len(content) > 200:
-                distilled.append({**msg, "content": content[:200] + "…"})
+            role = str(msg.get("role") or "")
+            if (
+                role in structured_roles
+                and isinstance(content, str)
+                and _looks_like_json(content)
+            ):
+                try:
+                    produced = json.loads(content)
+                except json.JSONDecodeError:
+                    produced = content
+                delivery = deliver_structured_tool_content(
+                    produced,
+                    required_fields=list(inp.required_fields),
+                    max_chars=inp.distill_max_chars,
+                    observation_id=str(msg.get("tool_call_id") or "obs:compact"),
+                    structured=True,
+                )
+                distilled.append({**msg, "content": delivery["delivered_content"]})
+                if delivery["truncated"] or delivery["deficit"]:
+                    discarded.append("truncated_content")
+                if delivery["deficit"]:
+                    discarded.append("structured_deficit")
+                    deficits.append(
+                        {
+                            "observation_id": delivery["observation_id"],
+                            "omitted_fields": delivery["omitted_fields"],
+                            "payload_valid": delivery["payload_valid"],
+                        }
+                    )
+                continue
+            if isinstance(content, str) and len(content) > inp.distill_max_chars:
+                distilled.append(
+                    {**msg, "content": content[: inp.distill_max_chars] + "…"}
+                )
                 discarded.append("truncated_content")
             else:
                 distilled.append(msg)
-        if any(c == "truncated_content" for c in discarded):
+        if any(c in {"truncated_content", "structured_deficit"} for c in discarded):
             stages.append("distill")
         messages = distilled
 
@@ -102,5 +144,13 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
             messages=messages,
             stages_applied=stages,
             discarded_classes=sorted(set(discarded)),
-            provenance={"strategy": "default_staged"},
+            provenance={
+                "strategy": "default_staged",
+                "structured_deficits": deficits,
+            },
         )
+
+
+def _looks_like_json(content: str) -> bool:
+    stripped = content.lstrip()
+    return stripped.startswith("{") or stripped.startswith("[")

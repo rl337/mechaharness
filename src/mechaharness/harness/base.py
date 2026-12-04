@@ -83,6 +83,9 @@ class HarnessConfig(BaseModel):
     temperature: float | None = None
     max_tokens: int | None = None
     subagent_tools: bool = False
+    # Optional S1 delivery budget for tool-role messages (MH-CTX-ATTR-01).
+    tool_result_max_chars: int | None = None
+    tool_result_required_fields: list[str] = Field(default_factory=list)
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -115,6 +118,8 @@ class AbstractHarness(Completer):
         capability_envelope: CapabilityEnvelope | None = None,
         agent_id: str | None = None,
         parent_agent_id: str | None = None,
+        resource_ledger: list[dict[str, str]] | None = None,
+        resource_authorization_epoch: str | None = None,
     ) -> None:
         self.inference = inference
         self.tools = tools
@@ -131,6 +136,9 @@ class AbstractHarness(Completer):
             else empty_lifecycle_extension_registry()
         )
         self.capability_envelope = capability_envelope
+        # Optional MH-REALM-01 ledger; hosts assign or pass at construct time.
+        self.resource_ledger = list(resource_ledger or [])
+        self.resource_authorization_epoch = resource_authorization_epoch
         if config.subagent_tools:
             install_subagent_tools(self.tools, self.event_log, self.agent_id)
 
@@ -555,6 +563,37 @@ class AbstractHarness(Completer):
                 results.append(result)
                 self._emit_tool_result(result, run_id, name=tool.name)
                 continue
+            resource_id = effective_args.get("resource_id")
+            operation = effective_args.get("operation")
+            if (
+                self.resource_ledger
+                and resource_id
+                and operation
+            ):
+                from mechaharness.resource_effect_revalidation import (
+                    revalidate_resource_effect,
+                )
+
+                bound = revalidate_resource_effect(
+                    ledger=self.resource_ledger,
+                    effect={
+                        "resource_id": str(resource_id),
+                        "operation": str(operation),
+                    },
+                    authorization_epoch=self.resource_authorization_epoch or "0",
+                )
+                if bound["decision"] != "allow":
+                    result = ToolResult(
+                        tool_call_id=call.id,
+                        content=(
+                            f"Permission denied for {tool.name}: "
+                            f"resource_scope:{bound['reason']}"
+                        ),
+                        is_error=True,
+                    )
+                    results.append(result)
+                    self._emit_tool_result(result, run_id, name=tool.name)
+                    continue
             result = await self.tools.execute(effective_name, effective_args, call.id)
             cost.add(
                 self.cost.price_tool(
@@ -595,9 +634,44 @@ class AbstractHarness(Completer):
         )
 
     def tool_result_message(self, result: ToolResult) -> ChatMessage:
-        """Hook: families may encode tool results differently."""
+        """Hook: families may encode tool results differently.
+
+        When ``tool_result_max_chars`` or ``tool_result_required_fields`` are set,
+        apply schema-aware S1 delivery so truncated JSON cannot silently pass.
+        """
+        content = result.content
+        if (
+            self.config.tool_result_max_chars is not None
+            or self.config.tool_result_required_fields
+        ):
+            from mechaharness.structured_tool_delivery import (
+                deliver_structured_tool_content,
+            )
+
+            produced: Any = content
+            stripped = content.lstrip() if isinstance(content, str) else ""
+            if stripped.startswith("{") or stripped.startswith("["):
+                import json
+
+                try:
+                    produced = json.loads(content)
+                except json.JSONDecodeError:
+                    produced = content
+            delivery = deliver_structured_tool_content(
+                produced,
+                required_fields=list(self.config.tool_result_required_fields),
+                max_chars=self.config.tool_result_max_chars,
+                observation_id=result.tool_call_id or "obs:tool",
+                structured=True,
+            )
+            content = delivery["delivered_content"]
+            if delivery["deficit"]:
+                content = (
+                    f"[structured_deficit omitted={delivery['omitted_fields']}] "
+                    f"{content}"
+                )
         return ChatMessage(
             role=Role.TOOL,
-            content=result.content,
+            content=content,
             tool_call_id=result.tool_call_id,
         )

@@ -99,6 +99,46 @@ _EXECUTOR_CASES = [
 
 
 @pytest.mark.asyncio
+async def test_executor_binds_resource_identity_at_effect_time() -> None:
+    calls: list[str] = []
+    executor = _executor(calls)
+    graph = ExecutionGraph(goal="resource")
+    graph.add_node(
+        GraphNode(
+            id="ok",
+            kind="compute",
+            payload={
+                "resource_id": "repo:acme/widget",
+                "resource_operation": "edit",
+            },
+        )
+    )
+    graph.add_node(
+        GraphNode(
+            id="bad",
+            kind="compute",
+            payload={
+                "resource_id": "repo:evil/other",
+                "resource_operation": "edit",
+            },
+            depends_on=["ok"],
+        )
+    )
+    result = await executor.run(
+        graph,
+        budget_policy=BudgetPolicy.unlimited(),
+        envelope=CapabilityEnvelope(grants=["core:graph.execute"], authorization_epoch=1),
+        resource_ledger=[{"resource_id": "repo:acme/widget", "operation": "edit"}],
+        resource_authorization_epoch="e1",
+        skip_linkage=True,
+    )
+    assert "ok" in calls
+    assert "bad" not in calls
+    assert graph.nodes["bad"].error.startswith("revalidation_failed:resource_scope:")
+    assert result.status == "failed"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("case_id", "payload", "env", "live", "called"),
     _EXECUTOR_CASES,

@@ -336,12 +336,15 @@ def run_efficiency_scorecard_build(inputs: dict[str, Any]) -> dict[str, Any]:
     return {
         "tool_calls": card.dimensions.get("tool_calls"),
         "tokens_out": card.dimensions.get("tokens_out"),
+        "cached_tokens": card.dimensions.get("cached_tokens"),
+        "provider_cache_observed": card.dimensions.get("cached_tokens") is not None,
     }
 
 
 def run_layered_eval(inputs: dict[str, Any]) -> dict[str, Any]:
-    """Report supplied verdicts; causal support remains the caller's assertion."""
-    report: dict[str, Any] = {"evidence_origin": "caller_supplied"}
+    """Report layered verdicts; optional surfaces make harness fidelity trace-backed."""
+    report: dict[str, Any] = {}
+    origins: list[str] = []
     for case in inputs.get("cases") or []:
         name = str(case["name"])
         scored = score_layers(
@@ -350,12 +353,19 @@ def run_layered_eval(inputs: dict[str, Any]) -> dict[str, Any]:
             harness_observed=bool(case.get("harness_observed", True)),
             infrastructure_failure=bool(case.get("infrastructure_failure", False)),
             trace_supports_cause=bool(case.get("trace_supports_cause", False)),
+            surfaces=case.get("surfaces"),
         )
         report[f"{name}_task"] = scored["task"]
         report[f"{name}_harness"] = scored["harness"]
         report[f"{name}_clean"] = scored["clean"]
         report[f"{name}_infrastructure"] = scored["infrastructure_failure"]
         report[f"{name}_attribution"] = scored["attribution"]
+        report[f"{name}_evidence_origin"] = scored["evidence_origin"]
+        origins.append(str(scored["evidence_origin"]))
+    if origins and all(o == "trace_reconciled" for o in origins):
+        report["evidence_origin"] = "trace_reconciled"
+    else:
+        report["evidence_origin"] = origins[0] if len(set(origins)) == 1 else "mixed"
     return report
 
 

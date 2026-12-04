@@ -23,7 +23,7 @@ does the consequence class demand explicit approval::
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Literal
 
@@ -34,6 +34,7 @@ from mechaharness.consequence import ConsequencePolicy
 from mechaharness.core.access import AccessControl
 from mechaharness.denial_store import DenialStore
 from mechaharness.judgement_policy import Verdict
+from mechaharness.resource_effect_revalidation import revalidate_resource_effect
 
 AuthorityOutcome = Literal["allow", "deny", "ask_human"]
 SourceTrust = Literal["trusted", "untrusted"]
@@ -76,6 +77,10 @@ class AuthorityGate:
         agent_id: str = "",
         run_id: str = "",
         now: datetime | None = None,
+        resource_ledger: Sequence[Mapping[str, str]] | None = None,
+        resource_effect: Mapping[str, str] | None = None,
+        resource_authorization_epoch: str | None = None,
+        child_widens_resources: bool = False,
     ) -> AuthorityDecision:
         def deny(code: str) -> AuthorityDecision:
             return AuthorityDecision(outcome="deny", reason_codes=[code])
@@ -93,6 +98,16 @@ class AuthorityGate:
             required_grants, tool_name=tool_name or action, agent_id=agent_id, run_id=run_id
         ):
             return deny("access_denied")
+        if resource_effect is not None and resource_ledger is not None:
+            epoch = resource_authorization_epoch or "0"
+            bound = revalidate_resource_effect(
+                ledger=[dict(row) for row in resource_ledger],
+                effect=dict(resource_effect),
+                authorization_epoch=epoch,
+                child_widens_resources=child_widens_resources,
+            )
+            if bound["decision"] != "allow":
+                return deny(f"resource_scope:{bound['reason']}")
 
         strong = (
             self.consequence is not None
