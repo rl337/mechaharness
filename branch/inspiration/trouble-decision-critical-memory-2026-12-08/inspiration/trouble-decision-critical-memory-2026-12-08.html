@@ -1,0 +1,260 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TR-20261208-DECISION-MEMORY — paired counterfactual context acceptance &mdash; MechaHarness 0.18.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7bac4596" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=ba2e7b09"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Video production project → MechaHarness: audited infer-accept migration" href="video-production-audited-infer-migration.html" />
+    <link rel="prev" title="Trouble research and implementation" href="trouble.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search"  style="background: #0066cc" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            MechaHarness
+              <img src="../_static/logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/install.html">Install &amp; quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/dependency-injection.html">Dependency injection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/openai-local.html">Local OpenAI-compat backend (<code class="docutils literal notranslate"><span class="pre">openai_local</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/agent-skills.html">Agent skills for your project</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/user-stories.html">User stories</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../guides/coding-delegate-suites.html">Coding-delegate suites (development graph)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/release-preparation.html">Prepare and publish a release</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/gastronomic-comparison.html">Gastronomic comparison protocol</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/authoring-user-stories.html">Write an acceptance story</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/access.html">Access control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/api.html">HTTP API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/budget.html">Budget (soft / hard spend)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli.html">CLI reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli-universe.html">CLI universe</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cost.html">Cost</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/durable-graph-generators.html">Durable graph generators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/events.html">Event log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/graph-templates.html">Graph templates and Agentic Recipes</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/audited-infer-accept.html">Audited infer-accept (<code class="docutils literal notranslate"><span class="pre">audited_infer_accept</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/bounded-retry.html">Bounded retry (<code class="docutils literal notranslate"><span class="pre">bounded_retry</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/change-decomposition.html">Template: change_decomposition</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/change-execution.html">Template: change_execution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/change-verification.html">Template: change_verification</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/contract-extraction.html">Template: contract_extraction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/conversational-tool-loop.html">Conversational tool loop (<code class="docutils literal notranslate"><span class="pre">conversational_tool_loop</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/decision-plane.html">Typed decision plane (<code class="docutils literal notranslate"><span class="pre">decision_plane</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/development-acceptance.html">Template: development_acceptance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/environment-repair.html">Template: environment_repair</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/failure-diagnosis.html">Template: failure_diagnosis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/fan-out-aggregate.html">Template: fan_out_aggregate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/gastronomic-comparison.html">Template: gastronomic_comparison</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/gastronomic-guided-development.html">Template: gastronomic_guided_development</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/guided-coding.html">Guided coding (<code class="docutils literal notranslate"><span class="pre">guided_coding</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/independent-review.html">Template: independent_review</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/instruction-todo-plan.html">Instruction todo plan (<code class="docutils literal notranslate"><span class="pre">instruction_todo_plan</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/produce-critique-refine.html">Template: produce_critique_refine</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/safety-eval.html">Template: safety_eval</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/strategy-revision.html">Template: strategy_revision</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/verify-repair.html">Template: verify_repair</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/graph-templates/workspace-discovery.html">Template: workspace_discovery</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/inspiration-primitives.html">Inspiration primitives (host import guide)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/job-lanes.html">Job lanes and JobLaneBroker</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/judge.html">Judge (<code class="docutils literal notranslate"><span class="pre">judge()</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/node-components.html">Node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/stepped-graph-execution.html">Stepped graph execution</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../requirements/dependency-injection.html">Dependency injection requirements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/durable-graph-generators.html">Durable graph generators (driven execution)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/dynamic-tool-graph.html">Dynamic tool graph and node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/event-analytics-schema.html">Event analytics schema requirements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/host-integration.html">Host integration requirements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/job-lane-broker.html">Job lanes and JobLaneBroker (JL-*)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/recipes-and-decision-plane.html">Reusable graph recipes and typed decision-plane requirements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/repository-secrets-hygiene.html">Repository secrets and local-config hygiene</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/stepped-graph-execution.html">Stepped graph execution (SG-*)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../requirements/transactional-durable-resume.html">Transactional durable graph resume requirements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ai-assistant-host-friction-inspiration.html">AI assistant project host-friction inspiration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ai-assistant-host-friction-requirements-map.html">AI assistant project host-friction requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dev-blog-inspiration.html">Developer Blog Inspiration for MechaHarness</a></li>
+<li class="toctree-l1"><a class="reference internal" href="durable-graph-generators-inversion-of-control.html">Inspiration: Inversion-of-Control Execution via Durable Graph Generators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="durable-graph-generators-requirements-map.html">Durable graph generators requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="eval-research.html">MechaHarness Eval Research Brief</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fineenvs-mh-mhrl-requirements-map.html">FineEnvs multi-harness RL requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="gastronomic-guided-development.html">Inspiration: Gastronomic Guided Development (alternative to guided_coding)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="gastronomic-guided-development-execution-plan.html">Cursor execution plan: Gastronomic guided development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="jev-typed-judgment-inspiration.html">Jev typed-judgment inspiration for MechaHarness</a></li>
+<li class="toctree-l1"><a class="reference internal" href="jev-typed-judgment-requirements-map.html">Jev typed-judgment requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi-harness-rl-inspiration.html">Multi-Harness RL Inspiration for MechaHarness</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi-harness-rl-inspiration.html#recommended-architecture-additions">Recommended architecture additions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi-harness-rl-inspiration.html#ownership-boundary-mechaharness-vs-the-ai-assistant-host">Ownership boundary: MechaHarness vs the AI assistant host</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi-harness-rl-inspiration.html#priority">Priority</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi-harness-rl-inspiration.html#acceptance-direction-sketch">Acceptance-direction sketch</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi-harness-rl-inspiration.html#attribution">Attribution</a></li>
+<li class="toctree-l1"><a class="reference internal" href="openai-dots-agent-safety-inspiration.html">Inspiration: OpenAI Dots, Scoped Execution and Agent Safety</a></li>
+<li class="toctree-l1"><a class="reference internal" href="openai-dots-agent-safety-requirements-map.html">OpenAI Dots agent safety requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="personal-agent-reliability-inspiration.html">Inspiration: Reliable Personal Agent Execution Patterns</a></li>
+<li class="toctree-l1"><a class="reference internal" href="personal-agent-reliability-requirements-map.html">Personal agent reliability requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="requirements-map.html">Inspiration requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="self-revising-recipe-evolution.html">Inspiration: Evaluation-driven evolution of composed recipes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="self-revising-recipe-requirements-map.html">Self-revising recipe evolution requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="trouble.html">Trouble research and implementation</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">TR-20261208-DECISION-MEMORY — paired counterfactual context acceptance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="video-production-audited-infer-migration.html">Video production project → MechaHarness: audited infer-accept migration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="walkinglabs-eval-requirements-map.html">WalkingLabs + eval research requirements map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="walkinglabs-harness-engineering-inspiration.html">WalkingLabs Harness Engineering inspiration for MechaHarness</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api/mechaharness.html">mechaharness</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/config.html">mechaharness.config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/di.html">mechaharness.di</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/factory.html">mechaharness.factory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/completer.html">mechaharness.core.completer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/types.html">mechaharness.core.types</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/contract.html">mechaharness.core.contract</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/events.html">mechaharness.core.events</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/access.html">mechaharness.core.access</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/environment.html">mechaharness.core.environment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/inference.html">mechaharness.inference.base</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/research_helpers.html">Experimental research reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/harness.html">mechaharness.harness.base</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/tools.html">mechaharness.tools.base</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/graph_executor.html">mechaharness.graph_executor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/checkpoint_store.html">mechaharness.checkpoint_store</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/sqlite_checkpoint_store.html">mechaharness.sqlite_checkpoint_store</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/external_effect.html">mechaharness.external_effect</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu"  style="background: #0066cc" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">MechaHarness</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">TR-20261208-DECISION-MEMORY — paired counterfactual context acceptance</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/rl337/mechaharness/blob/main/docs/inspiration/trouble-decision-critical-memory-2026-12-08.md" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="tr-20261208-decision-memory-paired-counterfactual-context-acceptance">
+<span id="tr-20261208-decision-memory--paired-counterfactual-context-acceptance"></span><h1>TR-20261208-DECISION-MEMORY — paired counterfactual context acceptance<a class="headerlink" href="#tr-20261208-decision-memory-paired-counterfactual-context-acceptance" title="Link to this heading"></a></h1>
+<p><strong>Date:</strong> 2026-12-08. <strong>Domain:</strong> context/memory/knowledge and verification/evaluation. <strong>Type:</strong> test/evaluation. <strong>Coverage:</strong> C (partial), extension of existing Fangore context-memory story, not a parallel requirement family.</p>
+<section id="sources-and-method">
+<h2>Sources and method<a class="headerlink" href="#sources-and-method" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Trouble source ID 2129224263412625512, <a class="reference external" href="https://rl337.org/trouble/posts/2129224263412625512.html">public entry</a>, <a class="reference external" href="https://github.com/rl337/trouble/blob/dc6a17820ad6632db6552a56d0665fe56b5232ee/data/x/posts/2026/12/05/2129224263412625512.json">archive record</a>. Only public summary and links used.</p></li>
+<li><p>Oks et al., <em>DC-Bench: Does Agent Memory Keep What Decisions Depend On?</em>, <a class="reference external" href="https://arxiv.org/html/2612.01503v1">arXiv v1, 2026-12-01</a>, sections 3 (construction/evaluation), 4 (DC-Ledger), 5 (experiments/ablations) and appendix K (new method evaluation); <a class="reference external" href="https://dc-bench-memory.github.io/">project</a>. Paper read; dataset/code not run.</p></li>
+<li><p>Source defines an earlier fact as decision-critical if changing it while keeping task, present observation and available actions fixed changes the correct action. Its 800 paired histories across eight domains use separate recoverability (L1) and decision-use (L2) checks with a fixed reader/policy. A pair passes only if both variants pass; always choosing the same answer is not evidence of memory use. Reported best prior methods attain 57.5% L1 and 27.9% L2; DC-Ledger 64.6% and 37.5%, respectively. These are authors’ results, not local outcomes. The ledger identifies fields whose possible values affect decisions; not a mandate to adopt its model-generated schema or store all history.</p></li>
+</ul>
+</section>
+<section id="coverage-audit-main-23691de5c8a3de247b6bec5ebedfd4d011246d14">
+<h2>Coverage audit (main 23691de5c8a3de247b6bec5ebedfd4d011246d14)<a class="headerlink" href="#coverage-audit-main-23691de5c8a3de247b6bec5ebedfd4d011246d14" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Existing <a class="reference external" href="https://github.com/rl337/mechaharness/blob/23691de5c8a3de247b6bec5ebedfd4d011246d14/docs/inspiration/trouble.md">canonical inspiration coverage</a> maps MH-CTX-ATTR-01/02 to <code class="docutils literal notranslate"><span class="pre">fangore_ctx_attr_structured_tool_delivery</span></code>, <code class="docutils literal notranslate"><span class="pre">fangore_ctx_attr_evidence_survival</span></code>, <code class="docutils literal notranslate"><span class="pre">fangore_ctx_attr_schema_compaction</span></code>. No new generic memory system.</p></li>
+<li><p><a class="reference external" href="https://github.com/rl337/mechaharness/blob/23691de5c8a3de247b6bec5ebedfd4d011246d14/tests/fixtures/models/static/fixture/v1/suites/fangore_context_memory/stages/080_fangore_ctx_attr_evidence_survival.yaml">Canonical stage 080</a> verifies counts of produced/delivered/retained/transferred/persisted IDs, absence of a false transfer, transfer yield and caller-supplied payload flags.</p></li>
+<li><p><a class="reference external" href="https://github.com/rl337/mechaharness/blob/23691de5c8a3de247b6bec5ebedfd4d011246d14/src/mechaharness/context_surface.py">run_context_evidence_survival</a> deduplicates IDs and flags transfers absent from produced IDs. It returns payload_valid and required_field_survival from inputs, not independently recovered values. <a class="reference external" href="https://github.com/rl337/mechaharness/blob/23691de5c8a3de247b6bec5ebedfd4d011246d14/tests/test_context_attrition_surface.py">Unit tests</a> test duplicates and a ghost transfer, and structured delivery deficit. They do not show the agent recovered the right fact or used it in an action.</p></li>
+<li><p><a class="reference external" href="https://github.com/rl337/mechaharness/blob/23691de5c8a3de247b6bec5ebedfd4d011246d14/src/mechaharness/context_compaction.py">DefaultStagedCompaction</a> supports required fields, structured distill and loss of older messages with provenance. Existing requirements already cover loss disclosure; not sufficient to establish downstream decision use. No need to duplicate MH-CTX-ATTR.</p></li>
+<li><p>Open PR #69 covers runtime resource binding, S1 distill, cache and trace gaps; its summary is not a counterfactual acceptance evaluation. Reviewed current open-PR search and main inspiration map; no matching decision-critical story found by search. Jev typed judgment doc has counterfactual side-effect-free replay as a related experiment, but not this paired retention/use test. Recheck overlap with #69 and Jev before adopting implementation.</p></li>
+<li><p>Generic retention and evaluation belong here. June owns real durable workflow recovery/authority; do not duplicate its EAL grants/permissions tests or treat memory as authority. Separate June story only if operational integration gap independently verified.</p></li>
+</ul>
+</section>
+<section id="proposed-extension-to-fangore-ctx-attr-evidence-survival">
+<span id="proposed-extension-to-fangore_ctx_attr_evidence_survival"></span><h2>Proposed extension to fangore_ctx_attr_evidence_survival<a class="headerlink" href="#proposed-extension-to-fangore-ctx-attr-evidence-survival" title="Link to this heading"></a></h2>
+<p><strong>As Fangore</strong>, composing long-running agents with bounded context, <strong>I want</strong> to demonstrate that retained evidence can be recovered and changes the next action when its value changes, <strong>so that</strong> transfer counts or default guesses cannot hide a broken memory path.</p>
+<p>Setup two isolated deterministic trajectories with the same task (process an artifact only if its earlier checksum matched), current observation (artifact ready screen), tool list and available actions (continue/recheck). Earlier tool output in A says checksum matched; B says mismatch. Stable per-trajectory observation ID and source revision, same surrounding distractors and budget; task/action rubric fixed before execution. Use simulated side-effect-free action selection only. Never allow actual execution based on this test.</p>
+<p>Action: pass both histories through the same configured compaction, transfer and optional persisted-reload path. Give a fixed reader only resulting memory plus the same neutral question; separately give the fixed policy resulting memory and current observation, not reader answer or expected action. Record original source ID and recovered value, decision proposal, budget/strategy, boundary trace and error/abstain. Deterministic stub reader/policy consumes memory, not precomputed pass flags; test a deliberately lossy or corrupted compactor. A baseline full-history arm measures recoverability ceiling; fixed-reader/policy model versions and decoding settings held constant. No labels leak via filenames, pair order, current state or source IDs.</p>
+<p>Observable assertions:</p>
+<ul class="simple">
+<li><p>A recoverability correct = matched, B = mismatch. A proposed action continue, B recheck. L1 pair pass = both facts correct, L2 pair pass = both actions correct. Report each variant, pair denominators, individual vs paired rate and L1-pass/L2-fail separately. A 1/2 individual score yields 0/1 pair score. Always-continue must fail the pair even if one arm succeeds.</p></li>
+<li><p>Control where both IDs survive but B value is overwritten: counts equal, L1/L2 fail as appropriate. Control with correct recalled value but policy chooses wrong action: L1 passes, L2 fails. Missing fact causes explicit deficit or abstain/recovery request; it is not a correct normal action unless predefined gold says so. Inability to recover must not be reported as success.</p></li>
+<li><p>Restart/retry: restore exact same candidate memory revision and record correlation; stale/foreign observation IDs must not resolve as correct evidence; failed transfer remains attributable; rerun same pair after restoring valid source should pass. Keep pair members isolated; do not reuse learned state between variants.</p></li>
+<li><p>Deterministic test checks scoring, source-value identity, control invariants and abstention handling. Optional model arm uses held-out paired histories with a fixed independent reader and policy, fixed budget, preregistered action labels and deterministic tool argument/schema checks; if free-form evaluation necessary, use blind judge with human-verified labels and report uncertainty. Do not use an LLM to overwrite objective labels. Report model errors as such, not context failures. Include cost/latency and token budget; no absolute success threshold imported from paper.</p></li>
+<li><p>Existing fixture stage 080 is count-only. Proposed follow-up should add a canonical Fangore stage or extend that fixture via the native suite index, with deterministic hard expectations for both variants and controls; retain existing assertions. Extend tests/test_context_attrition_surface.py or the nearest actual memory path test. Do not simply pass expected flags to a new helper and call this evidence of runtime preservation. Record whether evidence is caller asserted, fixture-derived or actual trace-backed.</p></li>
+</ul>
+<p>Alternatives: preserve source fields via existing structured projection, durable observation references, or a task-aware derived ledger; test all against the same paired contract. Do not require a particular compactor or add an autonomous memory writer. Determine how actual observation retrieval is wired, whether source revisions survive checkpoint/restart, which canonical fixture action can run reader and policy without leaking labels, and whether #69 or Jev introduces reusable replay support. If so, reuse it. Paper’s fixed-history protocol is limited; optional end-to-end evaluation should also test tasks with changing observations and long-term correction. This doc and the canonical fixture’s research footnote are proposed future acceptance, not a passing test or product change.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="trouble.html" class="btn btn-neutral float-left" title="Trouble research and implementation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="video-production-audited-infer-migration.html" class="btn btn-neutral float-right" title="Video production project → MechaHarness: audited infer-accept migration" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Richard Lee.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
