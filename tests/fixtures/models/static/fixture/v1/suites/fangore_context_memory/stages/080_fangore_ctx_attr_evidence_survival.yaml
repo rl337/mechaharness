@@ -27,6 +27,10 @@ footnotes:
   label: Context Is a Pipeline, Not a Window (arXiv:2610.36114)
   url: https://arxiv.org/abs/2610.36114
   note: Produced vs delivered vs transferred metrics
+- id: trouble-decision-memory-proposal
+  label: Proposed decision-critical memory acceptance (not covered by this walk)
+  url: https://arxiv.org/abs/2612.01503v1
+  note: See docs/inspiration/trouble-decision-critical-memory-2026-12-08.md for paired recoverability and action-use follow-up; existing hard expectations remain count-only.
 kind: user_story
 environment:
   family: pass_through
