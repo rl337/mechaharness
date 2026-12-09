@@ -20,6 +20,7 @@ from mechaharness.inference.judge import FixtureJudgeProvider, JudgeProvider
 from mechaharness.inference.mock import MockInferenceStrategy
 from mechaharness.inference.openai_compat import OpenAICompatStrategy
 from mechaharness.inference.systemone import SystemOneJudgeProvider
+from mechaharness.reason_connection import ReasonConnectionConfig
 from tests.fakes import ScriptedInference
 from tests.stories.backend import StoryBackend
 from tests.stories.catalog import StoryCase
@@ -252,7 +253,12 @@ class CliHarness:
             client.add("POST", f"{base}/chat/completions", json=response)
         else:
             client = AsyncUrllibHttpClient(timeout=180.0)
-        strategy = OpenAICompatStrategy(settings, client=client, timeout=180.0)
+        strategy = OpenAICompatStrategy(
+            settings,
+            client=client,
+            timeout=180.0,
+            connection=ReasonConnectionConfig(settings, OsEnvironment()),
+        )
         return TestHarnessCliConfig(
             strategy,
             clock,

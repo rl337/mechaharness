@@ -60,5 +60,5 @@ complete:
     - round_1/inference
   - kind: lte
     key: cost_units
-    value: 2
+    value: 3
 cleanup: []

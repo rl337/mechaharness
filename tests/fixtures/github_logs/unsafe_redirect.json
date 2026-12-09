@@ -1,0 +1,17 @@
+{
+  "id": "unsafe_redirect",
+  "description": "Injected no-redirect log contract: unsafe_redirect",
+  "replies": [
+    {
+      "status": 302,
+      "headers": {
+        "Location": "http://insecure.example/log"
+      }
+    }
+  ],
+  "max_bytes": 100,
+  "expect": {
+    "ok": false,
+    "calls": 1
+  }
+}

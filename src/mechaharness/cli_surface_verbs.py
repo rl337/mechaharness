@@ -12,12 +12,15 @@ from typing import Any
 from pydantic import BaseModel
 
 from mechaharness.cli_verb import CliVerb
+from mechaharness.context_compaction import CompactionInput, ContextCompactionStrategy
 from mechaharness.context_surface import (
     CONTEXT_MANAGEMENT_HANDLERS,
     CONTEXT_PARAMETER_MODELS,
     ContextManagementParams,
+    run_context_compaction_staged,
 )
 from mechaharness.core.types import CompletionRequest
+from mechaharness.decision_memory import DecisionMemoryParams, evaluate_decision_memory
 from mechaharness.evaluation_surface import (
     EVALUATION_PARAMETER_MODELS,
     EVALUATION_RESEARCH_HANDLERS,
@@ -63,6 +66,30 @@ class InspectOpenAIRequestVerb(CliVerb):
         return report
 
 
+class CompactContextVerb(CliVerb):
+    name = "context_compaction_staged"
+    params_model = CompactionInput
+
+    def __init__(self, strategy: ContextCompactionStrategy) -> None:
+        self.strategy = strategy
+
+    async def run(self, params: BaseModel, runtime: Any) -> dict[str, Any]:
+        return run_context_compaction_staged(params.model_dump(), strategy=self.strategy)
+
+
+class DecisionMemoryVerb(CliVerb):
+    name = "context_decision_memory"
+    params_model = DecisionMemoryParams
+
+    def __init__(self, strategy: ContextCompactionStrategy) -> None:
+        self.strategy = strategy
+
+    async def run(self, params: BaseModel, runtime: Any) -> dict[str, Any]:
+        return evaluate_decision_memory(
+            DecisionMemoryParams.model_validate(params.model_dump()), strategy=self.strategy
+        )
+
+
 def _make_surface_verb(
     name: str,
     fn: Any,
@@ -97,6 +124,8 @@ def surface_cli_verb_classes() -> dict[str, type[CliVerb]]:
         verbs[name] = _make_surface_verb(
             name, fn, EVALUATION_PARAMETER_MODELS.get(name, EvaluationResearchParams)
         )
+    verbs[CompactContextVerb.name] = CompactContextVerb
+    verbs[DecisionMemoryVerb.name] = DecisionMemoryVerb
     return verbs
 
 

@@ -10,10 +10,12 @@ types stay in ``mechaharness.core.types``; this strategy maps between them.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import AsyncIterator
 from typing import Any
 
 from pyiv.http import AsyncHttpClient, HttpError
+from pyiv.process import OsEnvironment
 
 from mechaharness.config import Settings
 from mechaharness.core.exceptions import InferenceError
@@ -41,6 +43,7 @@ from mechaharness.inference.openai_wire import (
     OpenAIUsage,
     decode_tool_arguments,
 )
+from mechaharness.reason_connection import ReasonConnectionConfig
 
 
 def _domain_tool_calls_to_wire(calls: list[ToolCall] | None) -> list[OpenAIToolCall] | None:
@@ -210,7 +213,10 @@ class OpenAICompatStrategy(InferenceStrategy):
         ... })
         >>> settings = Settings(model="demo", base_url="http://example.invalid/v1",
         ...                     api_key=None)
-        >>> strategy = OpenAICompatStrategy(settings, client, timeout=5)
+        >>> from pyiv.process import MemoryEnvironment
+        >>> from mechaharness.reason_connection import ReasonConnectionConfig
+        >>> strategy = OpenAICompatStrategy(settings, client, timeout=5,
+        ...     connection=ReasonConnectionConfig(settings, MemoryEnvironment()))
         >>> request = CompletionRequest(model="demo", messages=[
         ...     ChatMessage(role=Role.USER, content="hi")])
         >>> response = asyncio.run(strategy.complete(request))
@@ -227,19 +233,18 @@ class OpenAICompatStrategy(InferenceStrategy):
         request_policy: OpenAIRequestPolicy | None = None,
         *,
         timeout: float | None = None,
+        connection: ReasonConnectionConfig | None = None,
     ) -> None:
-        self.base_url = (settings.base_url or "https://api.openai.com/v1").rstrip("/")
-        self.api_key = settings.api_key
+        # Compatibility composition boundary for callers constructing an adapter
+        # directly. Config-created adapters always receive the bound connection.
+        if connection is None:
+            connection = ReasonConnectionConfig(settings, OsEnvironment(), timeout_seconds=timeout)
+        self.base_url = connection.base_url.rstrip("/")
+        self.api_key = connection.api_key
         self.default_model = settings.model
-        # Thinking / local models often exceed 120s; operators set
-        # MECHA_HTTP_TIMEOUT_SECONDS (e.g. 300) on the MCP env block.
-        if timeout is not None:
-            self._timeout = float(timeout)
-        else:
-            import os
-
-            raw = os.environ.get("MECHA_HTTP_TIMEOUT_SECONDS")
-            self._timeout = float(raw) if raw else 120.0
+        self._timeout = float(timeout) if timeout is not None else connection.timeout_seconds
+        if not math.isfinite(self._timeout) or self._timeout <= 0:
+            raise ValueError("HTTP timeout must be positive and finite")
         self.request_policy = (
             request_policy if request_policy is not None else OpenAIRequestPolicy()
         )

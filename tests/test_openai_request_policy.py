@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from pyiv.http import MemoryAsyncHttpClient
+from pyiv.process import OsEnvironment
 
 from mechaharness.config import Settings
 from mechaharness.core.types import ChatMessage, CompletionRequest, Role, ToolDefinition
@@ -12,6 +13,7 @@ from mechaharness.inference.base import InferenceStrategy
 from mechaharness.inference.openai_compat import OpenAICompatStrategy
 from mechaharness.inference.openai_request import OpenAIRequestCapabilities, OpenAIRequestPolicy
 from mechaharness.model_input_manifest import content_digest
+from mechaharness.reason_connection import ReasonConnectionConfig
 
 
 @pytest.mark.parametrize(
@@ -90,7 +92,10 @@ async def test_fingerprint_matches_sent_body_and_includes_tool_descriptions() ->
             ],
         },
     )
-    strategy = OpenAICompatStrategy(Settings(model="local", base_url=endpoint), client)
+    settings = Settings(model="local", base_url=endpoint)
+    strategy = OpenAICompatStrategy(
+        settings, client, connection=ReasonConnectionConfig(settings, OsEnvironment())
+    )
     request = CompletionRequest(
         model="local",
         messages=[ChatMessage(role=Role.USER, content="private prompt")],
@@ -104,3 +109,9 @@ async def test_fingerprint_matches_sent_body_and_includes_tool_descriptions() ->
     )
     assert strategy.prepare_request(second).diagnostics() != prepared.diagnostics()
     assert "private prompt" not in str(prepared.diagnostics())
+
+
+def test_legacy_direct_adapter_construction_remains_supported() -> None:
+    settings = Settings(model="fixture", api_key="synthetic")
+    strategy = OpenAICompatStrategy(settings, MemoryAsyncHttpClient(), timeout=5)
+    assert strategy._timeout == 5

@@ -61,3 +61,31 @@ executor = host_graph_executor(runners=[runner])
 
 - HF-08: `embed_recipe_as_tool` in `mechaharness.node_component`
 - Requirements: [dynamic-tool-graph.md](../../requirements/dynamic-tool-graph.md)
+
+## CLI execution
+
+The CLI adapter sends the original prompt, complete transcript and registered
+tool schemas to the bound Completer. It invokes actual tools through the
+Config-built harness, preserving the host access controller and capability
+envelope. Unknown tools and dispatch failures remain failed child nodes. Test
+hosts must register their own tool doubles; production does not install a
+synthetic lookup callback.
+
+Additional owning acceptance: `fangore_host_real_conversation`,
+`fangore_host_controller_denial`, and `fangore_host_envelope_expiry`. See
+[runtime ownership](../runtime-ownership.md).
+
+Recorded interiors use `GraphNode.subgraph_mode="observe"`: they remain
+inspectable but do not replace their controller's execution on retry. The default
+`"execute"` mode remains for ordinary embedded subgraphs. Explicit
+`kind="subgraph"` nodes cannot be observational. Resuming a legacy checkpoint
+with kind `conversational_tool_loop`, payload phase `tools`, attached children,
+and no mode raises an actionable compatibility error. The importer must set
+`subgraph_mode="observe"` for recorded traces or `"execute"` for executable
+children before resuming; ownership cannot be inferred safely from that shape.
+Unrelated legacy embedded graphs keep their default executable behavior.
+
+The public CLI controller uses one whole-controller attempt. This avoids implicit
+repetition of real tools after an error; it does not provide exactly-once effects
+across crashes, explicit restarts, or model-requested repeated calls. Hosts opting
+into generic controller retries remain responsible for effect idempotency.

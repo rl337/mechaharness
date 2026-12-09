@@ -58,6 +58,14 @@
     {
       "story": "fangore_ctx_decision_memory_always_continue",
       "scenario": "120_fangore_ctx_decision_memory_always_continue"
+    },
+    {
+      "story": "fangore_compaction_strategy_binding",
+      "scenario": "130_fangore_compaction_strategy_binding"
+    },
+    {
+      "story": "fangore_compaction_total_budget",
+      "scenario": "140_fangore_compaction_total_budget"
     }
   ]
 }

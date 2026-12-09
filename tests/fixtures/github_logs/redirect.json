@@ -1,0 +1,24 @@
+{
+  "id": "redirect",
+  "description": "Injected no-redirect log contract: redirect",
+  "replies": [
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    },
+    {
+      "status": 200,
+      "body": "log evidence"
+    }
+  ],
+  "max_bytes": 100,
+  "expect": {
+    "ok": true,
+    "calls": 2,
+    "first_authenticated": true,
+    "redirects_unauthenticated": true,
+    "bounded": true
+  }
+}

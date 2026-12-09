@@ -1,0 +1,14 @@
+{
+  "id": "recipe_soft_wind_down",
+  "mode": "recipe",
+  "soft_limit": 1,
+  "expect": {
+    "status": "soft_exhausted",
+    "calls": 0,
+    "requests": 1,
+    "budget_spent": 1.0,
+    "blocked_components": 1,
+    "failed_components": 0
+  },
+  "description": "Component accounting and host ownership: recipe_soft_wind_down"
+}

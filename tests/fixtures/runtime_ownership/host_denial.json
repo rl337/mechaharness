@@ -1,0 +1,10 @@
+{
+  "id": "host_denial",
+  "mode": "tool_loop",
+  "deny": true,
+  "expect": {
+    "calls": 0,
+    "host_checked": true
+  },
+  "description": "Host-owned runtime acceptance: host_denial"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "legacy_explicit_zero",
+  "description": "Shared graph ledger contract: legacy_explicit_zero",
+  "attempts": [
+    {
+      "cost_units": 0
+    }
+  ],
+  "fallback": 9,
+  "expect": {
+    "spent": 0,
+    "calls": 1
+  }
+}

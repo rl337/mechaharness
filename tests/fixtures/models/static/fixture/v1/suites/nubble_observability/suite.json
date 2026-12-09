@@ -62,6 +62,10 @@
     {
       "story": "nubble_run_cost_events__event_types",
       "scenario": "130_nubble_run_cost_events_event_types"
+    },
+    {
+      "story": "nubble_redirect_log_transport",
+      "scenario": "140_nubble_redirect_log_transport"
     }
   ]
 }

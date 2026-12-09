@@ -8,7 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mechaharness.anchor_evidence import AnchorEvidence, AnchorRequirement, anchors_satisfied
 from mechaharness.authority_admission import review_admission
-from mechaharness.context_compaction import CompactionInput, DefaultStagedCompaction
+from mechaharness.context_compaction import (
+    CompactionInput,
+    ContextCompactionStrategy,
+    DefaultStagedCompaction,
+)
 from mechaharness.context_experiments import (
     ContextCompiler,
     CtxFlags,
@@ -208,16 +212,28 @@ def run_context_layers_project(inputs: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_context_compaction_staged(inputs: dict[str, Any]) -> dict[str, Any]:
+def run_context_compaction_staged(
+    inputs: dict[str, Any],
+    *,
+    strategy: ContextCompactionStrategy | None = None,
+) -> dict[str, Any]:
     kwargs: dict[str, Any] = {"messages": list(inputs.get("messages") or [])}
     if inputs.get("required_fields") is not None:
         kwargs["required_fields"] = [str(f) for f in inputs["required_fields"]]
     if inputs.get("distill_max_chars") is not None:
-        kwargs["distill_max_chars"] = int(inputs["distill_max_chars"])
+        kwargs["distill_max_chars"] = inputs["distill_max_chars"]
     if inputs.get("max_messages") is not None:
-        kwargs["max_messages"] = int(inputs["max_messages"])
-    result = DefaultStagedCompaction().compact(CompactionInput(**kwargs))
+        kwargs["max_messages"] = inputs["max_messages"]
+    if inputs.get("max_chars") is not None:
+        kwargs["max_chars"] = inputs["max_chars"]
+    result = (strategy if strategy is not None else DefaultStagedCompaction()).compact(
+        CompactionInput(**kwargs)
+    )
     return {
+        "messages": result.messages,
+        "message_count": len(result.messages),
+        "delivered_chars": result.provenance.get("delivered_chars"),
+        "delivery_complete": result.provenance.get("delivery_complete", False),
         "discarded_classes": result.discarded_classes,
         "structured_deficits": result.provenance.get("structured_deficits") or [],
     }

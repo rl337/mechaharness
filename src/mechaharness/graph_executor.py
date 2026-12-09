@@ -95,6 +95,7 @@ from typing import Any, Literal, Union
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pyiv.time import DateTimeService
 
 from mechaharness._graph_walk_state import (
     bag_path_bindings,
@@ -174,7 +175,17 @@ class NodeOutcome(BaseModel):
     payload: dict[str, Any] = Field(default_factory=dict)
     evidence: dict[str, Any] = Field(default_factory=dict)
     error: str | None = None
-    cost_units: float | None = None
+    cost_units: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    # Amount already debited to this attempt's shared graph budget. None keeps
+    # legacy executor charging; numeric zero selects explicit component metering.
+    precharged_cost_units: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _valid_precharged_cost(self) -> NodeOutcome:
+        if self.precharged_cost_units is not None:
+            if self.cost_units is None or self.precharged_cost_units > self.cost_units:
+                raise ValueError("precharged cost requires total cost >= the applied debit")
+        return self
 
 
 @dataclass
@@ -424,6 +435,7 @@ class RejectGraphEscalation(GraphEscalation):
         del context
         return NodeOutcome(
             status=NodeStatus.FAILED,
+            cost_units=0, precharged_cost_units=0,
             payload=dict(node.payload),
             evidence=dict(node.evidence),
             error=node.error or "escalation_rejected",
@@ -449,6 +461,7 @@ class GraphExecutor:
         linkage_resolver: LinkageResolver,
         checkpoint_store: CheckpointStore,
         crash_probe: CrashProbe,
+        datetime_service: DateTimeService,
         lifecycle_extensions: LifecycleExtensionRegistry | None = None,
         *,
         agent_id: str | None = None,
@@ -462,6 +475,7 @@ class GraphExecutor:
         self.linkage_resolver = linkage_resolver
         self.store = checkpoint_store
         self.crash_probe = crash_probe
+        self._datetime = datetime_service
         self.lifecycle_extensions = (
             lifecycle_extensions
             if lifecycle_extensions is not None
@@ -544,7 +558,10 @@ class GraphExecutor:
         if subgraph:
             # Nested run already charged the shared ledger.
             return budget.status()
-        if outcome is not None and outcome.cost_units is not None:
+        if outcome is not None and outcome.precharged_cost_units is not None:
+            assert outcome.cost_units is not None
+            amount = outcome.cost_units - outcome.precharged_cost_units
+        elif outcome is not None and outcome.cost_units is not None:
             amount = float(outcome.cost_units)
         else:
             raw = node.payload.get("cost_units", 1.0)
@@ -1008,7 +1025,7 @@ class GraphExecutor:
         for node in graph.nodes.values():
             if (
                 node.status is NodeStatus.RUNNING
-                and (node.kind == "subgraph" or node.subgraph)
+                and node.executes_subgraph
                 and node.payload.get("entered")
             ):
                 return node.id
@@ -1059,7 +1076,7 @@ class GraphExecutor:
                 ready = [ready[0]]
             node = ready[0]
 
-            is_soft = node.kind == "subgraph" or bool(node.subgraph)
+            is_soft = node.executes_subgraph
 
             if (
                 control.mode == "until"
@@ -1242,7 +1259,7 @@ class GraphExecutor:
         node: GraphNode,
         context: GraphRunContext,
     ) -> None:
-        if node.kind == "subgraph" or node.subgraph:
+        if node.executes_subgraph:
             raise GraphExecutorError("subgraph must execute through its call frame")
         runner = self.runners.get(node.kind)
         if runner is None:
@@ -1290,9 +1307,7 @@ class GraphExecutor:
             # effect time (MH-REALM-01) before dispatch.
             # Prefer resource_operation — bare ``operation`` is reserved for linkage.
             resource_id = node.payload.get("resource_id")
-            operation = node.payload.get("resource_operation") or node.payload.get(
-                "resource_op"
-            )
+            operation = node.payload.get("resource_operation") or node.payload.get("resource_op")
             resource_effect = None
             if resource_id and operation and context.resource_ledger:
                 resource_effect = {
@@ -1301,24 +1316,25 @@ class GraphExecutor:
                 }
             revalidation = revalidate_before_effect(
                 envelope=context.envelope,
+                now=self._datetime.now_utc(),
                 required_grants=grants,
                 live_authorization_epoch=(
                     self.live_authorization_epoch()
                     if self.live_authorization_epoch is not None
                     else None
                 ),
-                access_allows=lambda required: not required
-                or self._allows(
-                    required,
-                    tool_name=f"graph_node:{node.kind}",
-                    run_id=context.run_id,
+                access_allows=lambda required: (
+                    not required
+                    or self._allows(
+                        required,
+                        tool_name=f"graph_node:{node.kind}",
+                        run_id=context.run_id,
+                    )
                 ),
                 resource_ledger=list(context.resource_ledger) or None,
                 resource_effect=resource_effect,
                 resource_authorization_epoch=context.resource_authorization_epoch,
-                child_widens_resources=bool(
-                    node.payload.get("child_widens_resources", False)
-                ),
+                child_widens_resources=bool(node.payload.get("child_widens_resources", False)),
             )
             if not revalidation.ok:
                 node.status = NodeStatus.FAILED
@@ -1395,7 +1411,9 @@ class GraphExecutor:
 
         self._apply_outcome(node, outcome)
         self._charge_node(node, outcome, context.budget)
-        if node.status == NodeStatus.SUCCEEDED:
+        if node.status is NodeStatus.SUCCEEDED or (
+            node.status is NodeStatus.CANCELLED and context.budget.status() is BudgetLevel.SOFT
+        ):
             self._emit(
                 GraphNodeEnd,
                 {
@@ -1469,10 +1487,7 @@ class GraphExecutor:
                         context.run_id,
                     )
                     return
-                if (
-                    node.status != NodeStatus.FAILED
-                    and node.attempt < node.max_attempts
-                ):
+                if node.status != NodeStatus.FAILED and node.attempt < node.max_attempts:
                     node.status = NodeStatus.PENDING
                     self._emit(
                         GraphNodeEnd,

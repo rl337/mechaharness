@@ -1,0 +1,12 @@
+{
+  "id": "observe_reload",
+  "description": "Execution ownership survives recorded graph inspection and reload",
+  "mode": "observe",
+  "reload": true,
+  "remove_mode": false,
+  "kind": "controller",
+  "expect": {
+    "controller": 1,
+    "child": 0
+  }
+}

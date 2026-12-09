@@ -1,0 +1,13 @@
+{
+  "id": "recipe_parse_error_cost",
+  "mode": "recipe",
+  "parse_error": true,
+  "expect": {
+    "status": "failed",
+    "calls": 0,
+    "requests": 1,
+    "budget_spent": 1.0,
+    "priced_units": 1
+  },
+  "description": "Component accounting and host ownership: recipe_parse_error_cost"
+}

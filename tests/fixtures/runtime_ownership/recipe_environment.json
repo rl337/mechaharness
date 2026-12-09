@@ -1,0 +1,10 @@
+{
+  "id": "recipe_environment",
+  "mode": "recipe",
+  "environment": true,
+  "expect": {
+    "uses_host_environment": true,
+    "status": "ok"
+  },
+  "description": "Host runtime completion policy: recipe_environment"
+}

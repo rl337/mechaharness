@@ -1,0 +1,16 @@
+{
+  "id": "real_recipe_dispatch",
+  "mode": "recipe",
+  "expect": {
+    "calls": 1,
+    "host_checked": true,
+    "prompt_received": true,
+    "schemas_received": true,
+    "evidence_received": true,
+    "tool_parent_ids": [
+      "tools",
+      "tools"
+    ]
+  },
+  "description": "Host-owned runtime acceptance: real_recipe_dispatch"
+}

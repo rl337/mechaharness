@@ -126,7 +126,9 @@ def _components_for_node(node: GraphNode) -> list[NodeComponent]:
                 kind="child_graph",
                 parent_node_id=nid,
                 label="child_graph",
+                executable=node.executes_subgraph,
                 detail={
+                    "subgraph_mode": node.subgraph_mode,
                     "child_run_id": node.payload.get("child_run_id"),
                     "child_graph_id": node.payload.get("child_graph_id"),
                 },

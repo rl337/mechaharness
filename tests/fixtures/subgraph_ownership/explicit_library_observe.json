@@ -1,0 +1,12 @@
+{
+  "id": "explicit_library_observe",
+  "description": "Explicit ownership disambiguates conversational checkpoints",
+  "mode": "observe",
+  "reload": true,
+  "remove_mode": false,
+  "kind": "conversational_tool_loop",
+  "expect": {
+    "controller": 1,
+    "child": 0
+  }
+}

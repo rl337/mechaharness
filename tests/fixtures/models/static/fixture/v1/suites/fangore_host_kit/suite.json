@@ -46,6 +46,50 @@
     {
       "story": "fangore_host_kit_submit_once__resume_uncertain_with_handle",
       "scenario": "090_fangore_host_kit_submit_once_resume_uncertain_with_handle"
+    },
+    {
+      "story": "fangore_host_controller_denial",
+      "scenario": "100_fangore_host_controller_denial"
+    },
+    {
+      "story": "fangore_host_envelope_expiry",
+      "scenario": "110_fangore_host_envelope_expiry"
+    },
+    {
+      "story": "fangore_host_real_conversation",
+      "scenario": "120_fangore_host_real_conversation"
+    },
+    {
+      "story": "fangore_host_zero_budget",
+      "scenario": "130_fangore_host_zero_budget"
+    },
+    {
+      "story": "fangore_host_resume_budget",
+      "scenario": "140_fangore_host_resume_budget"
+    },
+    {
+      "story": "fangore_host_metered_recipe_budget",
+      "scenario": "145_fangore_host_metered_recipe_budget"
+    },
+    {
+      "story": "fangore_host_shared_runtime",
+      "scenario": "150_fangore_host_shared_runtime"
+    },
+    {
+      "story": "fangore_host_observed_trace",
+      "scenario": "155_fangore_host_observed_trace"
+    },
+    {
+      "story": "fangore_host_coding_bindings",
+      "scenario": "160_fangore_host_coding_bindings"
+    },
+    {
+      "story": "fangore_host_reason_environment",
+      "scenario": "170_fangore_host_reason_environment"
+    },
+    {
+      "story": "fangore_host_invalid_catalog",
+      "scenario": "180_fangore_host_invalid_catalog"
     }
   ]
 }

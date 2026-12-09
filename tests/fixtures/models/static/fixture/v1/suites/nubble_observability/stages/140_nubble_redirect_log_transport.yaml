@@ -1,0 +1,45 @@
+id: nubble_redirect_log_transport
+suite: nubble_observability
+persona: nubble
+title: Observe authenticated and signed log downloads through an injected transport
+narrative: Nubble starts pass_through/mock with a recording no-redirect log transport. She fetches job
+  logs and verifies the initial API request carries credentials while the signed-URL request does not,
+  and every read receives the declared byte bound.
+implementation: 'Story-local runtime_dependency_contract binds adversarially distinct doubles through
+  Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig,
+  OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs,
+  cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and
+  recipe_runner. No simulated production tool dispatcher.'
+validation: 'Hard expectations on actual callbacks, provider requests, collaborator identity and event
+  sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py,
+  tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.'
+footnotes: []
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    runtime_dependency_contract:
+      domain: http
+      case: redirect
+complete:
+  expect:
+  - kind: equals
+    key: ok
+    value: true
+  - kind: equals
+    key: calls
+    value: 2
+  - kind: equals
+    key: first_authenticated
+    value: true
+  - kind: equals
+    key: redirects_unauthenticated
+    value: true
+  - kind: equals
+    key: bounded
+    value: true
+cleanup: []

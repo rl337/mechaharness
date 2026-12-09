@@ -1,0 +1,17 @@
+{
+  "id": "bounded",
+  "description": "Injected no-redirect log contract: bounded",
+  "replies": [
+    {
+      "status": 200,
+      "body": "0123456789"
+    }
+  ],
+  "max_bytes": 3,
+  "expect": {
+    "ok": true,
+    "bytes": 3,
+    "truncated": true,
+    "bounded": true
+  }
+}

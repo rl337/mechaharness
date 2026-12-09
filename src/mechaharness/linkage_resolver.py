@@ -245,7 +245,7 @@ class DefaultLinkageResolver(LinkageResolver):
         envelope: CapabilityEnvelope | None,
     ) -> list[UnsatisfiedEdge]:
         found: list[UnsatisfiedEdge] = []
-        if node.kind == "subgraph" or node.subgraph:
+        if node.executes_subgraph:
             # Nested graphs are executed by GraphExecutor; child kinds resolve separately.
             return found
         runner = self.runners.get(node.kind)

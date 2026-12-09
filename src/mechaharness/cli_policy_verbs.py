@@ -8,7 +8,6 @@ case bags. See ``docs/reference/access.md`` and ``docs/reference/budget.md``.
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Callable
 from typing import Any, Literal
 
@@ -89,9 +88,7 @@ class CapabilityEnvelopeVerb(CliVerb):
         elif runtime.capability_envelope is not None:
             parent = runtime.capability_envelope
         else:
-            raise RuntimeError(
-                "capability_envelope needs parent_grants or a Config envelope"
-            )
+            raise RuntimeError("capability_envelope needs parent_grants or a Config envelope")
         child = parent.narrow(grants=list(body.child_grants))
         widen_raises = False
         if body.widen_grants is not None:
@@ -165,9 +162,7 @@ class RunBudgetedGraphVerb(CliVerb):
             from mechaharness.graph_templates.base import SubgraphNodeRunner
 
             child = ExecutionGraph(goal="child-budget")
-            child.add_node(
-                GraphNode(id="c1", kind="compute", payload={"cost_units": cost})
-            )
+            child.add_node(GraphNode(id="c1", kind="compute", payload={"cost_units": cost}))
             child.add_node(
                 GraphNode(
                     id="c2",
@@ -273,9 +268,7 @@ class AuthEpochResumeVerb(CliVerb):
             calls.append(node.id)
             return NodeOutcome(status=NodeStatus.SUCCEEDED)
 
-        registry = GraphNodeRunnerRegistry(
-            [CallableGraphNodeRunner(["compute"], ok)]
-        )
+        registry = GraphNodeRunnerRegistry([CallableGraphNodeRunner(["compute"], ok)])
 
         class Cfg(MechaHarnessConfig):
             def get_inference_class(self) -> type[InferenceStrategy]:
@@ -300,9 +293,7 @@ class AuthEpochResumeVerb(CliVerb):
             parent = runtime.capability_envelope
             if isinstance(parent, CapabilityEnvelope):
                 return parent.model_copy(update={"authorization_epoch": epoch})
-            return CapabilityEnvelope(
-                grants=["core:graph.execute"], authorization_epoch=epoch
-            )
+            return CapabilityEnvelope(grants=["core:graph.execute"], authorization_epoch=epoch)
 
         first = await executor.run(
             graph,
@@ -320,9 +311,7 @@ class AuthEpochResumeVerb(CliVerb):
         )
         return {
             "first_status": first.status,
-            "checkpoint_epoch": executor.store.latest_authorization_epoch(
-                run_id="cli:auth-epoch"
-            ),
+            "checkpoint_epoch": executor.store.latest_authorization_epoch(run_id="cli:auth-epoch"),
             "resume_status": resumed.status,
             "error_contains": resumed.error or "",
             "runner_calls_after_resume": len(calls),
@@ -417,9 +406,7 @@ class HumanReviewGateVerb(CliVerb):
         policy = JudgementPolicy(
             version=body.policy_version,
             require_approval_for=list(body.require_approval_for),
-            thresholds=[
-                JudgementThreshold.model_validate(t) for t in body.thresholds
-            ],
+            thresholds=[JudgementThreshold.model_validate(t) for t in body.thresholds],
         )
         signals = [NoulSignal.model_validate(s) for s in body.signals]
         bag.put(
@@ -459,9 +446,7 @@ class HumanReviewGateVerb(CliVerb):
             }
         approvals = body.inject.get("approvals")
         if not isinstance(approvals, dict):
-            raise ValueError(
-                "human_review inject requires approvals: {digest: approval_id}"
-            )
+            raise ValueError("human_review inject requires approvals: {digest: approval_id}")
         bag.put(WalkBagRegister.ANS, dict(body.inject))
         allow = decide(
             JudgementFacts(
@@ -522,15 +507,11 @@ class AuthorityGateVerb(CliVerb):
         for scenario in body.scenarios:
             kwargs = dict(scenario["evaluate"])
             if "envelope" in kwargs:
-                kwargs["envelope"] = CapabilityEnvelope.model_validate(
-                    kwargs["envelope"]
-                )
+                kwargs["envelope"] = CapabilityEnvelope.model_validate(kwargs["envelope"])
             if "verdict" in kwargs:
                 kwargs["verdict"] = Verdict.model_validate(kwargs["verdict"])
             decision = gate.evaluate(now=now, **kwargs)
-            decisions[scenario["id"]] = ":".join(
-                [decision.outcome, *decision.reason_codes]
-            )
+            decisions[scenario["id"]] = ":".join([decision.outcome, *decision.reason_codes])
         return {"decisions": decisions}
 
 
@@ -569,9 +550,7 @@ class ExecutionTokenVerb(CliVerb):
         inherited = children.get(str(body.inherit_attempt or ""))
         out = {
             "outcomes": outcomes,
-            "refused_ids": sorted(
-                k for k, v in outcomes.items() if v.startswith("refused")
-            ),
+            "refused_ids": sorted(k for k, v in outcomes.items() if v.startswith("refused")),
             "accepted_ids": sorted(k for k, v in outcomes.items() if v == "ok"),
             "inherited_principal": inherited.principal if inherited else None,
             "inherited_epoch": inherited.authorization_epoch if inherited else None,
@@ -609,9 +588,7 @@ class DenialEquivalenceVerb(CliVerb):
         store = self.denials
         gate = self.gate
         denied = body.denied
-        first_digest = equivalent_action_digest(
-            denied["effect_class"], denied["target"]
-        )
+        first_digest = equivalent_action_digest(denied["effect_class"], denied["target"])
         first = gate.evaluate(
             action=denied["effect_class"],
             verdict=Verdict(
@@ -631,9 +608,7 @@ class DenialEquivalenceVerb(CliVerb):
                 action_digest=digest,
                 tool_name=retry["tool_name"],
             )
-            retries[retry["id"]] = ":".join(
-                [decision.outcome, *decision.reason_codes]
-            )
+            retries[retry["id"]] = ":".join([decision.outcome, *decision.reason_codes])
         lifted = store.lift(first_digest)
         after_lift = gate.evaluate(
             action=denied["effect_class"],
@@ -729,9 +704,9 @@ class ToolResultFreshnessVerb(CliVerb):
         for raw in body.results:
             result = ToolResult.model_validate(raw)
             checked = policy.reject_if_stale(result, now=now)
-            (
-                rejected if checked.is_error and not result.is_error else passed
-            ).append(result.tool_call_id)
+            (rejected if checked.is_error and not result.is_error else passed).append(
+                result.tool_call_id
+            )
         out = {"rejected_ids": rejected, "passed_ids": passed}
         bag.put(WalkBagRegister.OUT, out)
         return {**out, "bag": bag.snapshot()}
@@ -831,17 +806,13 @@ class LocalPlanResumeVerb(CliVerb):
         class _FailClosedPolicy(GraphFailurePolicy):
             """Retry while attempts remain; then fail (no escalate)."""
 
-            def decide(
-                self, node: GraphNode, *, error: str | None
-            ) -> GraphFailureAction:
+            def decide(self, node: GraphNode, *, error: str | None) -> GraphFailureAction:
                 del error
                 if node.attempt < node.max_attempts:
                     return GraphFailureAction.RETRY
                 return GraphFailureAction.FAIL
 
-        async def require_file(
-            node: GraphNode, context: GraphRunContext
-        ) -> NodeOutcome:
+        async def require_file(node: GraphNode, context: GraphRunContext) -> NodeOutcome:
             path = str(node.payload.get("path") or body.required_path)
             if not fs.exists(path):
                 return NodeOutcome(
@@ -849,9 +820,7 @@ class LocalPlanResumeVerb(CliVerb):
                     error=f"missing_file:{path}",
                 )
             content = fs.read_text(path)
-            context.bag.put(
-                WalkBagRegister.OUT, {"path": path, "content": content}
-            )
+            context.bag.put(WalkBagRegister.OUT, {"path": path, "content": content})
             return NodeOutcome(
                 status=NodeStatus.SUCCEEDED,
                 payload={"path": path, "content": content},
@@ -992,9 +961,7 @@ class LanePublishVerb(CliVerb):
                 value = FileArtifact.model_validate(raw)
             broker.put(body.caller_lane, body.run_id, key, value)
             published[key] = (
-                value.model_dump(exclude_none=True)
-                if isinstance(value, FileArtifact)
-                else value
+                value.model_dump(exclude_none=True) if isinstance(value, FileArtifact) else value
             )
         return {
             "status": "ok",
@@ -1064,9 +1031,7 @@ class LaneGrantVerb(CliVerb):
         body = LaneGrantCommand.model_validate(params.model_dump())
         broker = getattr(runtime, "job_lane_broker", None)
         if broker is None:
-            raise RuntimeError(
-                "lane_grant requires JobLaneBroker on the instrumentor"
-            )
+            raise RuntimeError("lane_grant requires JobLaneBroker on the instrumentor")
         assert isinstance(broker, JobLaneBroker)
         broker.grant(
             from_lane=body.from_lane,
@@ -1105,9 +1070,7 @@ class LaneHandoffVerb(CliVerb):
         body = LaneHandoffCommand.model_validate(params.model_dump())
         broker = getattr(runtime, "job_lane_broker", None)
         if broker is None:
-            raise RuntimeError(
-                "lane_handoff requires JobLaneBroker on the instrumentor"
-            )
+            raise RuntimeError("lane_handoff requires JobLaneBroker on the instrumentor")
         assert isinstance(broker, JobLaneBroker)
         if body.handoff is not None:
             record = HandoffRecord.model_validate(body.handoff)
@@ -1153,9 +1116,7 @@ class GraphWalkCommand(BaseModel):
     stop: Literal["before", "after"] = "before"
     live_authorization_epoch: int | None = None
     envelope_epoch: int | None = None
-    grants: list[str] = Field(
-        default_factory=lambda: ["core:graph.execute"]
-    )
+    grants: list[str] = Field(default_factory=lambda: ["core:graph.execute"])
 
 
 class GraphWalkVerb(CliVerb):
@@ -1163,10 +1124,8 @@ class GraphWalkVerb(CliVerb):
     params_model = GraphWalkCommand
 
     async def run(self, params: BaseModel, runtime: Any) -> dict[str, Any]:
-        from mechaharness.budget import BudgetPolicy
+        from mechaharness.budget import Budget
         from mechaharness.capability_envelope import CapabilityEnvelope
-        from mechaharness.core.access import GraphExecute
-        from mechaharness.di import MechaHarnessConfig, get_injector
         from mechaharness.graph import DependencyEdge, ExecutionGraph, GraphNode, NodeStatus
         from mechaharness.graph_executor import (
             CallableGraphNodeRunner,
@@ -1175,8 +1134,6 @@ class GraphWalkVerb(CliVerb):
             NodeOutcome,
             RunControl,
         )
-        from mechaharness.harness.pass_through import PassThroughHarness
-        from mechaharness.inference.mock import MockInferenceStrategy
 
         body = GraphWalkCommand.model_validate(params.model_dump())
         session = getattr(runtime, "graph_walk_session", None)
@@ -1251,13 +1208,9 @@ class GraphWalkVerb(CliVerb):
             if not nodes_spec and isinstance(inline, dict):
                 nodes_spec = list(inline.get("nodes") or [])
                 if not body.goal or body.goal == "walk":
-                    body = body.model_copy(
-                        update={"goal": str(inline.get("goal") or body.goal)}
-                    )
+                    body = body.model_copy(update={"goal": str(inline.get("goal") or body.goal)})
                 if not body.edges:
-                    body = body.model_copy(
-                        update={"edges": list(inline.get("edges") or [])}
-                    )
+                    body = body.model_copy(update={"edges": list(inline.get("edges") or [])})
             if not nodes_spec:
                 raise ValueError("graph_walk start requires nodes or graph.inline")
 
@@ -1297,9 +1250,7 @@ class GraphWalkVerb(CliVerb):
                 DEFAULT_JUDGE_KINDS,
                 CliJudgeRunner,
             )
-            from mechaharness.core.access import InMemoryCostAccountant
             from mechaharness.core.completer import Completer
-            from mechaharness.core.events import EventLog
 
             all_specs = []
             pending = [(node, "") for node in nodes_spec]
@@ -1307,12 +1258,15 @@ class GraphWalkVerb(CliVerb):
                 node_spec, prefix = pending.pop()
                 key = prefix + str(node_spec["id"])
                 all_specs.append({**node_spec, "id": key})
-                embedded = node_spec.get("subgraph") or {}
+                embedded = (
+                    (node_spec.get("subgraph") or {})
+                    if GraphNode.model_validate(node_spec).executes_subgraph
+                    else {}
+                )
                 for child in embedded.get("nodes", {}).values():
                     pending.append((child, key + ":"))
             kinds = sorted({str(n.get("kind") or "compute") for n in all_specs})
             # Subgraph kind is handled by the executor; still register leaf kinds.
-            from pyiv.files import RealFilesystem
 
             from mechaharness.acceptance_hard_nodes import (
                 ACCEPTANCE_HARD_KINDS,
@@ -1380,9 +1334,7 @@ class GraphWalkVerb(CliVerb):
             contract_kinds = [k for k in leaf_kinds if k in contract_kind_set]
             plan_kinds = [k for k in leaf_kinds if k in plan_kind_set]
             execution_kinds = [k for k in leaf_kinds if k in execution_kind_set]
-            verification_kinds = [
-                k for k in leaf_kinds if k in verification_kind_set
-            ]
+            verification_kinds = [k for k in leaf_kinds if k in verification_kind_set]
             diagnosis_kinds = [k for k in leaf_kinds if k in diagnosis_kind_set]
             revision_kinds = [k for k in leaf_kinds if k in revision_kind_set]
             acceptance_kinds = [k for k in leaf_kinds if k in acceptance_kind_set]
@@ -1408,18 +1360,14 @@ class GraphWalkVerb(CliVerb):
                 or acceptance_kinds
                 or comparison_kinds
             ):
-                runners.append(
-                    CallableGraphNodeRunner(compute_kinds or ["compute"], run_node)
-                )
-            host_fs = getattr(runtime, "filesystem", None)
+                runners.append(CallableGraphNodeRunner(compute_kinds or ["compute"], run_node))
+            host_fs = runtime.filesystem
             default_ws = getattr(runtime, "workspace_root", None)
             if discovery_kinds:
                 runners.append(
                     DiscoveryHardNodeRunner(
                         discovery_kinds,
-                        filesystem=host_fs
-                        if host_fs is not None
-                        else RealFilesystem(),
+                        filesystem=host_fs,
                         default_workspace=default_ws,
                     )
                 )
@@ -1430,7 +1378,7 @@ class GraphWalkVerb(CliVerb):
             if execution_kinds:
                 apply_kinds = [k for k in execution_kinds if k == "execution_apply"]
                 other_exec = [k for k in execution_kinds if k != "execution_apply"]
-                fs = host_fs if host_fs is not None else RealFilesystem()
+                fs = host_fs
                 if other_exec:
                     runners.append(
                         ExecutionHardNodeRunner(
@@ -1463,24 +1411,8 @@ class GraphWalkVerb(CliVerb):
             if comparison_kinds:
                 runners.append(ComparisonHardNodeRunner(comparison_kinds))
 
-            # Bind Completer / EventLog first so runners are in the registry
-            # snapshot when Config.configure registers GraphNodeRunnerRegistry.
-            class _ServicesCfg(MechaHarnessConfig):
-                def get_inference_class(self) -> type[InferenceStrategy]:
-                    return MockInferenceStrategy
-
-                def get_harness_class(self) -> type[AbstractHarness]:
-                    return PassThroughHarness
-
-                def get_grants(self) -> list[object]:
-                    return [GraphExecute, *list(body.grants)]
-
-            services = get_injector(_ServicesCfg())
             if needs_infer or needs_judge:
-                base_completer = services.inject(Completer)
-                host_completer = getattr(runtime, "completer", None)
-                if isinstance(host_completer, Completer):
-                    base_completer = host_completer
+                base_completer = runtime.completer
                 completer: Completer = base_completer
                 # Scripted replies are for static/mock doubles only. Live
                 # OpenAI-compat / Anthropic Completers must see the compiled
@@ -1491,32 +1423,20 @@ class GraphWalkVerb(CliVerb):
                 if (scripts or turns) and not isinstance(
                     base_completer, (OpenAICompatStrategy, AnthropicStrategy)
                 ):
-                    completer = NodeScriptedCompleter(
-                        scripts, base_completer, turns=turns
-                    )
-                event_log = services.inject(EventLog)
-                host_log = getattr(runtime, "event_log", None)
-                if host_log is not None:
-                    event_log = host_log
-                cost = InMemoryCostAccountant(event_log)
+                    completer = NodeScriptedCompleter(scripts, base_completer, turns=turns)
+                event_log = runtime.event_log
+                cost = runtime.cost_accountant
                 host_model = getattr(runtime, "model", None)
                 shared_priors: dict[str, Any] = {}
                 if needs_infer:
-                    host_max_tokens = getattr(runtime, "max_tokens", None)
-                    if host_max_tokens is None:
-                        raw_max = os.environ.get("MECHA_MAX_TOKENS")
-                        host_max_tokens = int(raw_max) if raw_max else None
+                    host_max_tokens = runtime.max_tokens
                     infer_runner = CliInferRunner(
                         completer,
                         cost,
                         event_log,
                         model=str(host_model or "cli-default"),
                         kinds=list(DEFAULT_INFER_KINDS),
-                        max_tokens=(
-                            int(host_max_tokens)
-                            if host_max_tokens is not None
-                            else None
-                        ),
+                        max_tokens=(int(host_max_tokens) if host_max_tokens is not None else None),
                     )
                     infer_runner.prior_responses = shared_priors
                     runners.append(infer_runner)
@@ -1531,27 +1451,12 @@ class GraphWalkVerb(CliVerb):
                     )
                     runners.append(judge_runner)
 
-            class Cfg(MechaHarnessConfig):
-                def get_inference_class(self) -> type[InferenceStrategy]:
-                    return MockInferenceStrategy
-
-                def get_harness_class(self) -> type[AbstractHarness]:
-                    return PassThroughHarness
-
-                def get_grants(self) -> list[object]:
-                    return [GraphExecute, *list(body.grants)]
-
-                def get_node_runner_registry(self) -> GraphNodeRunnerRegistry:
-                    return GraphNodeRunnerRegistry(list(runners))
-
-            executor = get_injector(Cfg()).inject(GraphExecutor)
+            executor = runtime.create_graph_executor(GraphNodeRunnerRegistry(list(runners)))
             live = body.live_authorization_epoch
             if live is None and runtime.capability_envelope is not None:
                 live = runtime.capability_envelope.authorization_epoch
             if live is not None:
-                executor.live_authorization_epoch = _live_authorization_epoch_fn(
-                    int(live)
-                )
+                executor.live_authorization_epoch = _live_authorization_epoch_fn(int(live))
 
             graph = ExecutionGraph(goal=body.goal)
             for raw in nodes_spec:
@@ -1561,6 +1466,7 @@ class GraphWalkVerb(CliVerb):
                     depends_on=list(raw.get("depends_on") or []),
                     payload=dict(raw.get("payload") or {}),
                     subgraph=raw.get("subgraph"),
+                    **({"subgraph_mode": raw["subgraph_mode"]} if "subgraph_mode" in raw else {}),
                 )
                 graph.add_node(node)
             for raw in body.edges:
@@ -1576,15 +1482,17 @@ class GraphWalkVerb(CliVerb):
             env_epoch = body.envelope_epoch
             if env_epoch is None:
                 env_epoch = live if live is not None else 0
-            envelope = CapabilityEnvelope(
-                grants=list(body.grants),
-                authorization_epoch=int(env_epoch),
-            )
+            envelope = runtime.capability_envelope
+            if envelope is None:
+                envelope = CapabilityEnvelope(
+                    grants=list(body.grants), authorization_epoch=int(env_epoch)
+                )
+            elif body.envelope_epoch is not None:
+                raise ValueError("cannot replace the host capability envelope epoch")
+            budget = Budget(runtime.resolve_budget_policy())
 
             if body.until:
-                control = RunControl(
-                    mode="until", until=body.until, stop=body.stop
-                )
+                control = RunControl(mode="until", until=body.until, stop=body.stop)
             else:
                 # Bare start binds the session and advances one frontier step
                 # (stories that need to_completion use action=continue next).
@@ -1592,6 +1500,7 @@ class GraphWalkVerb(CliVerb):
 
             session = {
                 "executor": executor,
+                "budget": budget,
                 "graph": graph,
                 "run_id": body.run_id,
                 "envelope": envelope,
@@ -1603,7 +1512,8 @@ class GraphWalkVerb(CliVerb):
             runtime.graph_walk_session = session
             result = await executor.run(
                 graph,
-                budget_policy=BudgetPolicy.unlimited(),
+                budget_policy=budget.policy,
+                budget=budget,
                 run_id=body.run_id,
                 envelope=envelope,
                 skip_linkage=True,
@@ -1657,14 +1567,14 @@ class GraphWalkVerb(CliVerb):
         else:  # continue
             control = RunControl()
             if body.until:
-                control = RunControl(
-                    mode="until", until=body.until, stop=body.stop
-                )
+                control = RunControl(mode="until", until=body.until, stop=body.stop)
 
+        budget = session["budget"]
         before_calls = len(calls)
         result = await executor.run(
             graph,
-            budget_policy=BudgetPolicy.unlimited(),
+            budget_policy=budget.policy,
+            budget=budget,
             run_id=session["run_id"],
             resume=True,
             envelope=envelope,

@@ -1,0 +1,14 @@
+{
+  "id": "library_legacy_observe",
+  "description": "Ambiguous legacy conversational checkpoint requires explicit ownership",
+  "mode": "observe",
+  "reload": true,
+  "remove_mode": true,
+  "kind": "conversational_tool_loop",
+  "expect": {
+    "controller": 0,
+    "child": 0,
+    "rejected": true
+  },
+  "reject_legacy": true
+}

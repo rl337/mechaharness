@@ -1,0 +1,21 @@
+{
+  "id": "structured_overflow",
+  "description": "Compaction contract: structured_overflow",
+  "inputs": {
+    "messages": [
+      {
+        "role": "tool",
+        "content": "{\"fact\":\"very long fact\"}"
+      }
+    ],
+    "distill_max_chars": 3,
+    "required_fields": [
+      "fact"
+    ]
+  },
+  "expect": {
+    "message_count": 0,
+    "delivered_chars": 0,
+    "deficit": true
+  }
+}

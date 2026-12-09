@@ -1,0 +1,9 @@
+{
+  "id": "allowed_tool",
+  "mode": "tool_loop",
+  "expect": {
+    "calls": 1,
+    "host_checked": true
+  },
+  "description": "Host-owned runtime acceptance: allowed_tool"
+}

@@ -70,3 +70,8 @@ The usage skill also documents the `context_decision_memory` diagnostic and
 correctness without passing labels to consumers. Serialized replay does not
 establish durable checkpoint recovery or authorize effects; see
 [paired memory replay](../api/research_helpers.rst).
+
+The usage skill also covers runtime collaborator ownership, reason connection
+configuration, Config-bound compaction, and the separate no-redirect GitHub log
+transport. See [runtime ownership contracts](../reference/runtime-ownership.md)
+when updating vendored copies after these API changes.

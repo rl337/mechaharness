@@ -15,6 +15,7 @@ from mechaharness.project_coding_tools import (
     WorkspacePaths,
     build_coding_tool_registry,
 )
+from mechaharness.tools.base import ToolRegistry
 
 
 def test_workspace_paths_rejects_escape(tmp_path: Path) -> None:
@@ -140,11 +141,9 @@ def test_coding_git_injectable_fake_binding(tmp_path: Path) -> None:
     inj = get_injector(cfg)
     bound = inj.inject(CodingGit)
     assert bound is fake
-    tools = cfg.get_tools()
+    tools = inj.inject(ToolRegistry)
     assert "fake" in json.loads(tools.get("git_status").handler())["stdout"]
-    pr = json.loads(
-        tools.get("create_pull_request").handler(title="T", body="B")
-    )
+    pr = json.loads(tools.get("create_pull_request").handler(title="T", body="B"))
     assert pr["ok"] is True
     assert "example.test/pr/1" in pr["stdout"]
     # RealFilesystem unused beyond registry build path

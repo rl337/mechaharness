@@ -1,0 +1,43 @@
+id: fangore_host_observed_trace
+suite: fangore_host_kit
+persona: fangore
+title: Inspect an observed child graph without replaying its recorded work
+narrative: Fangore starts pass_through/mock and reloads a graph whose controller carries an observed child
+  trace. He runs the controller and verifies that no runner for the recorded child is needed or called,
+  while the child remains visible and non-executable.
+implementation: GraphNode.subgraph_mode persists execution ownership. GraphExecutor and DefaultLinkageResolver
+  use GraphNode.executes_subgraph; node_components_for still exposes observational children. This supports
+  conversational_tool_loop retries without replaying a trace as executable work.
+validation: 'Hard expectations on actual callbacks, provider requests, collaborator identity and event
+  sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py,
+  tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.'
+footnotes: []
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    runtime_dependency_contract:
+      domain: subgraph
+      case: observe_reload
+complete:
+  expect:
+  - kind: equals
+    key: controller
+    value: 1
+  - kind: equals
+    key: child
+    value: 0
+  - kind: equals
+    key: visible
+    value: true
+  - kind: equals
+    key: executable
+    value: false
+  - kind: equals
+    key: mode
+    value: observe
+cleanup: []

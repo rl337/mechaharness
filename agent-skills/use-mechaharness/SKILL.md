@@ -127,3 +127,21 @@ Prefer `promote_recipe`. Pass Config-bound `EvolutionCampaignHooks` so
   cache keys.
 - `get_denial_store()` accepts a class or instance. Default denial memory is
   injector-scoped; do not cache it on Config or call a sibling hook to obtain it.
+
+## Preserve runtime collaborators
+
+Pass host filesystem, accountant, access controller, capability envelope and log
+into `CliInstrumentor`; use its executor/harness factories for nested CLI work.
+Do not rebuild authority from grant lists. `graph_walk` retains one budget per
+logical graph across continuation; command grants cannot widen host authority.
+Conversational recipes use registered tools and real transcripts; bind test
+lookup doubles in test hosts, never fake production dispatch.
+
+Override `get_reason_connection()` for reason endpoint/credentials/timeouts,
+`get_context_compaction_strategy()` for context policy, and the coding host's
+class hooks for VCS/forge services. Tool registries come from injection, not
+calling `get_tools()` as a service locator. Invalid catalogs/families fail visibly.
+
+GitHub logs require a bound `GitHubLogTransport` because the generic HTTP client
+has no no-redirect option. Hosts restricting network access MUST override this
+edge as well as `AsyncHttpClient`. Keep API credentials off signed-URL requests.

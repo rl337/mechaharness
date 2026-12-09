@@ -1,0 +1,12 @@
+{
+  "id": "long_final_answer",
+  "mode": "recipe",
+  "final_text": "Completed the requested lookup and verified the original evidence against the returned result.",
+  "expect": {
+    "status": "ok",
+    "calls": 1,
+    "requests": 2,
+    "budget_spent": 3.0
+  },
+  "description": "Host runtime completion policy: long_final_answer"
+}

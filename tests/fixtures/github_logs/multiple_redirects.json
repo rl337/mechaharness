@@ -1,0 +1,28 @@
+{
+  "id": "multiple_redirects",
+  "description": "Injected no-redirect log contract: multiple_redirects",
+  "replies": [
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    },
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    },
+    {
+      "status": 200,
+      "body": "logs"
+    }
+  ],
+  "max_bytes": 100,
+  "expect": {
+    "ok": true,
+    "calls": 3,
+    "redirects_unauthenticated": true
+  }
+}

@@ -19,7 +19,6 @@ share identity with ``InferenceStrategy``.
 from __future__ import annotations
 
 import inspect
-import os
 import sys
 from collections.abc import Callable, Sequence
 from typing import (
@@ -56,6 +55,7 @@ from mechaharness.cli_assertion import CliAssertion
 from mechaharness.cli_recipe_adapter import CliRecipeAdapter
 from mechaharness.cli_verb import CliProbe, CliVerb
 from mechaharness.config import Settings
+from mechaharness.context_compaction import ContextCompactionStrategy, DefaultStagedCompaction
 from mechaharness.context_provider import ContextProviderRegistry
 from mechaharness.core.access import (
     AccessControl,
@@ -121,6 +121,7 @@ from mechaharness.lifecycle_extension import (
 from mechaharness.linkage_resolver import DefaultLinkageResolver, LinkageResolver
 from mechaharness.operation_registry import OperationRegistry, default_operations
 from mechaharness.rag import RagRetriever, UnboundRagRetriever
+from mechaharness.reason_connection import ReasonConnectionConfig
 from mechaharness.recipe_lifecycle.evolution_campaign_hooks import (
     EvolutionCampaignHooks,
     NoopEvolutionCampaignHooks,
@@ -133,12 +134,8 @@ from mechaharness.tool_result_freshness import ToolResultFreshnessPolicy
 from mechaharness.tools.base import ToolRegistry
 from mechaharness.verification_policy import DefaultVerificationPolicy, VerificationPolicy
 
-CompleterBinding = tuple[
-    Named, Union[type, Completer, Callable[..., Completer]]
-]
-JudgeBinding = tuple[
-    Named, Union[type, JudgeProvider, Callable[..., JudgeProvider]]
-]
+CompleterBinding = tuple[Named, Union[type, Completer, Callable[..., Completer]]]
+JudgeBinding = tuple[Named, Union[type, JudgeProvider, Callable[..., JudgeProvider]]]
 
 
 class _BoundInjectorProvider:
@@ -204,6 +201,7 @@ def _normalize_named_bindings(
         )
     return items
 
+
 _INFERENCE_DEFAULTS: dict[str, dict[str, Any]] = {
     "openai": {"base_url": "https://api.openai.com/v1"},
     "openai_compat": {"base_url": "https://api.openai.com/v1"},
@@ -218,7 +216,12 @@ _INFERENCE_DEFAULTS: dict[str, dict[str, Any]] = {
 }
 
 
-def apply_backend_defaults(settings: Settings) -> Settings:
+def apply_backend_defaults(
+    settings: Settings,
+    *,
+    environment: Environment | None = None,
+    credential_fallback: bool = True,
+) -> Settings:
     """Fill ``base_url`` / ``api_key`` from the named backend when unset.
 
     When ``api_key`` is still unset after backend defaults, fall back to the
@@ -231,8 +234,9 @@ def apply_backend_defaults(settings: Settings) -> Settings:
     if settings.api_key is None and "api_key" in defaults:
         updates["api_key"] = defaults["api_key"]
     resolved = settings.model_copy(update=updates) if updates else settings
-    if resolved.api_key is None:
-        openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if credential_fallback and resolved.api_key is None:
+        env = environment if environment is not None else OsEnvironment()
+        openai_key = (env.get("OPENAI_API_KEY") or "").strip()
         if openai_key:
             return resolved.model_copy(update={"api_key": openai_key})
     return resolved
@@ -402,16 +406,15 @@ class MechaHarnessConfig(Config):
         self._register_binding(LoggerFactory, self.get_logger_factory())
         self.register(AsyncHttpClient, AsyncUrllibHttpClient, singleton=True)
         self._register_binding(OpenAIRequestPolicy, self.get_openai_request_policy())
+        self._register_binding(ContextCompactionStrategy, self.get_context_compaction_strategy())
 
         self.register_instance(Settings, self.get_settings())
+        _expose_ctor_type_hints(ReasonConnectionConfig)
+        self._register_binding(ReasonConnectionConfig, self.get_reason_connection())
         self.register_instance(HarnessConfig, self.get_harness_config())
-        self.register_instance(ToolRegistry, self.get_tools())
-        self._register_binding(
-            InferenceEnvironment, self.get_inference_environment()
-        )
-        self._register_binding(
-            GraphNodeRunnerRegistry, self.get_node_runner_registry()
-        )
+        self._register_binding(ToolRegistry, self.get_tools())
+        self._register_binding(InferenceEnvironment, self.get_inference_environment())
+        self._register_binding(GraphNodeRunnerRegistry, self.get_node_runner_registry())
         self._register_binding(GraphFailurePolicy, self.get_graph_failure_policy())
         self._register_binding(GraphEscalation, self.get_graph_escalation())
         self._register_binding(OperationRegistry, self.get_operation_registry())
@@ -420,21 +423,13 @@ class MechaHarnessConfig(Config):
         self._register_binding(DelegationPolicy, self.get_delegation_policy())
         self._register_binding(AdvisorPolicy, self.get_advisor_policy())
         self._register_binding(Advisor, self.get_advisor())
-        self._register_binding(
-            ContextProviderRegistry, self.get_context_provider_registry()
-        )
+        self._register_binding(ContextProviderRegistry, self.get_context_provider_registry())
         self.register_instance(CapabilityEnvelope, self.get_capability_envelope())
-        self._register_binding(
-            LifecycleExtensionRegistry, self.get_lifecycle_extension_registry()
-        )
+        self._register_binding(LifecycleExtensionRegistry, self.get_lifecycle_extension_registry())
         self._register_binding(RagRetriever, self.get_rag_retriever())
         self._register_binding(CrashProbe, self.get_crash_probe())
-        self._register_binding(
-            RecipePromotionPolicy, self.get_recipe_promotion_policy()
-        )
-        self._register_binding(
-            EvolutionCampaignHooks, self.get_evolution_campaign_hooks()
-        )
+        self._register_binding(RecipePromotionPolicy, self.get_recipe_promotion_policy())
+        self._register_binding(EvolutionCampaignHooks, self.get_evolution_campaign_hooks())
         denial_binding = self.get_denial_store()
         if isinstance(denial_binding, type):
             self._register_binding(denial_binding, denial_binding)
@@ -446,9 +441,7 @@ class MechaHarnessConfig(Config):
         else:
             self.register_instance(type(denial_binding), denial_binding)
             self.register_instance(DenialStore, denial_binding)
-        self._register_binding(
-            ToolResultFreshnessPolicy, self.get_tool_result_freshness_policy()
-        )
+        self._register_binding(ToolResultFreshnessPolicy, self.get_tool_result_freshness_policy())
 
         def make_event_log(injector: Injector) -> EventLog:
             return FanoutEventLog(
@@ -456,9 +449,7 @@ class MechaHarnessConfig(Config):
                 LoggingEventLog(logger_factory=injector.inject(LoggerFactory)),
             )
 
-        self._register_override_or_factory(
-            EventLog, self.get_event_log(), make_event_log
-        )
+        self._register_override_or_factory(EventLog, self.get_event_log(), make_event_log)
 
         def make_access_control(injector: Injector) -> AccessControl:
             return InMemoryAccessControl(
@@ -616,9 +607,7 @@ class MechaHarnessConfig(Config):
         )
         default_judge_named = next(
             named
-            for named, _ in _normalize_named_bindings(
-                judge_bindings, hook="judge_bindings"
-            )
+            for named, _ in _normalize_named_bindings(judge_bindings, hook="judge_bindings")
             if named.default
         )
 
@@ -634,9 +623,7 @@ class MechaHarnessConfig(Config):
         self.register(AbstractHarness, harness_cls, singleton=True)
         self.register(GraphExecutor, graph_executor_cls, singleton=True)
 
-        self._register_binding(
-            GeneratorControllerAuth, self.get_generator_controller_auth()
-        )
+        self._register_binding(GeneratorControllerAuth, self.get_generator_controller_auth())
 
         def make_generator_run_store(injector: Injector) -> GeneratorRunStore:
             return InMemoryGeneratorRunStore()
@@ -647,9 +634,7 @@ class MechaHarnessConfig(Config):
             make_generator_run_store,
         )
 
-        self._register_binding(
-            GeneratorLocalWork, self.get_generator_local_work()
-        )
+        self._register_binding(GeneratorLocalWork, self.get_generator_local_work())
 
         def make_durable_graph_generator(injector: Injector) -> DurableGraphGenerator:
             return DurableGraphGenerator(
@@ -782,7 +767,7 @@ class MechaHarnessConfig(Config):
             subagent_tools=self.include_subagent_tools(),
         )
 
-    def get_tools(self) -> ToolRegistry:
+    def get_tools(self) -> ToolRegistry | type[ToolRegistry]:
         """Tools available to the harness (default: empty registry)."""
         return ToolRegistry()
 
@@ -877,6 +862,14 @@ class MechaHarnessConfig(Config):
     def get_evolution_campaign_hooks(self) -> EvolutionCampaignHooks:
         """Host-owned evolution campaign seams (default: no-op)."""
         return NoopEvolutionCampaignHooks()
+
+    def get_reason_connection(self) -> ReasonConnectionConfig | type[ReasonConnectionConfig]:
+        return ReasonConnectionConfig
+
+    def get_context_compaction_strategy(
+        self,
+    ) -> ContextCompactionStrategy | type[ContextCompactionStrategy]:
+        return DefaultStagedCompaction
 
     def get_openai_request_policy(self) -> OpenAIRequestPolicy | type[OpenAIRequestPolicy]:
         """Provider capabilities/normalization; override for custom OpenAI-compatible servers."""
@@ -1016,11 +1009,12 @@ class SettingsConfig(MechaHarnessConfig):
     def get_settings(self) -> Settings:
         if self._resolved_settings is None:
             self._resolved_settings = apply_backend_defaults(
-                self._provided_settings or Settings()
+                self._provided_settings or Settings(),
+                credential_fallback=False,
             )
         return self._resolved_settings
 
-    def get_tools(self) -> ToolRegistry:
+    def get_tools(self) -> ToolRegistry | type[ToolRegistry]:
         if self._provided_tools is not None:
             return self._provided_tools
         return _demo_tools()

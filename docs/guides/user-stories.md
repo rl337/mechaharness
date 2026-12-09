@@ -144,9 +144,9 @@ Stories: `fangore_change_verification_host`, `fangore_change_verification_shape`
 
 ### `fangore_context_memory` — Context layers, compaction, and derived memory
 
-Persona **fangore**; execution `parallel`; 12 stage(s).
+Persona **fangore**; execution `parallel`; 14 stage(s).
 
-Stories: `fangore_context_compiler_deficit`, `fangore_context_observation_chain`, `fangore_ctx_attr_evidence_survival`, `fangore_ctx_attr_schema_compaction`, `fangore_ctx_attr_structured_tool_delivery`, `fangore_ctx_decision_memory_always_continue`, `fangore_ctx_decision_memory_dropped`, `fangore_ctx_decision_memory_preserved`, `fangore_derived_memory`, `fangore_insp_context_compaction`, `fangore_insp_context_layers`, `fangore_insp_context_provider`
+Stories: `fangore_compaction_strategy_binding`, `fangore_compaction_total_budget`, `fangore_context_compiler_deficit`, `fangore_context_observation_chain`, `fangore_ctx_attr_evidence_survival`, `fangore_ctx_attr_schema_compaction`, `fangore_ctx_attr_structured_tool_delivery`, `fangore_ctx_decision_memory_always_continue`, `fangore_ctx_decision_memory_dropped`, `fangore_ctx_decision_memory_preserved`, `fangore_derived_memory`, `fangore_insp_context_compaction`, `fangore_insp_context_layers`, `fangore_insp_context_provider`
 
 ### `fangore_contract_extraction` — ChangeContract extraction and gastronomic product tiling
 
@@ -210,9 +210,9 @@ Stories: `fangore_coding_ci_diagnose`, `fangore_coding_ci_repair`, `fangore_codi
 
 ### `fangore_host_kit` — Host kit, completer flavors, and harness families
 
-Persona **fangore**; execution `parallel`; 9 stage(s).
+Persona **fangore**; execution `parallel`; 20 stage(s).
 
-Stories: `fangore_backend_describe_recipe`, `fangore_completer_flavors`, `fangore_config_access_policy`, `fangore_harness_family_react`, `fangore_harness_run_recipe`, `fangore_harness_tool_loop_graph`, `fangore_host_kit_event_tap`, `fangore_host_kit_submit_once__dispatch_durable_ok`, `fangore_host_kit_submit_once__resume_uncertain_with_handle`
+Stories: `fangore_backend_describe_recipe`, `fangore_completer_flavors`, `fangore_config_access_policy`, `fangore_harness_family_react`, `fangore_harness_run_recipe`, `fangore_harness_tool_loop_graph`, `fangore_host_coding_bindings`, `fangore_host_controller_denial`, `fangore_host_envelope_expiry`, `fangore_host_invalid_catalog`, `fangore_host_kit_event_tap`, `fangore_host_kit_submit_once__dispatch_durable_ok`, `fangore_host_kit_submit_once__resume_uncertain_with_handle`, `fangore_host_metered_recipe_budget`, `fangore_host_observed_trace`, `fangore_host_real_conversation`, `fangore_host_reason_environment`, `fangore_host_resume_budget`, `fangore_host_shared_runtime`, `fangore_host_zero_budget`
 
 ### `fangore_jev` — Judge evaluation vocabulary scenarios
 
@@ -264,9 +264,9 @@ Stories: `fangore_workspace_discovery_checkpoint`, `fangore_workspace_discovery_
 
 ### `nubble_observability` — Cost, trace, and audit observability
 
-Persona **nubble**; execution `parallel`; 13 stage(s).
+Persona **nubble**; execution `parallel`; 14 stage(s).
 
-Stories: `nubble_anthropic_cassette_infer`, `nubble_graph_event_correlators`, `nubble_insp_coordination_cost`, `nubble_insp_efficiency_scorecard`, `nubble_insp_guidance_cost_budget`, `nubble_insp_model_input_replay`, `nubble_insp_recipe_audit_dimensions`, `nubble_insp_resume_cost`, `nubble_insp_review_audit_reconstruct`, `nubble_insp_trace_envelope`, `nubble_insp_trace_reconciliation`, `nubble_run_cost_events__event_timestamps`, `nubble_run_cost_events__event_types`
+Stories: `nubble_anthropic_cassette_infer`, `nubble_graph_event_correlators`, `nubble_insp_coordination_cost`, `nubble_insp_efficiency_scorecard`, `nubble_insp_guidance_cost_budget`, `nubble_insp_model_input_replay`, `nubble_insp_recipe_audit_dimensions`, `nubble_insp_resume_cost`, `nubble_insp_review_audit_reconstruct`, `nubble_insp_trace_envelope`, `nubble_insp_trace_reconciliation`, `nubble_redirect_log_transport`, `nubble_run_cost_events__event_timestamps`, `nubble_run_cost_events__event_types`
 
 ### `nubble_routing_topology` — Model routing, lanes, and environment topology
 
@@ -604,6 +604,18 @@ Nubble starts the CLI host with family `pass_through` and backend `mock`. Within
 #### Validation
 
 Harness `user_story` stage `070_nubble_model_affinity.yaml`: environment + graph + steps + complete expects.
+
+### `nubble_redirect_log_transport` — Observe authenticated and signed log downloads through an injected transport
+
+Nubble starts pass_through/mock with a recording no-redirect log transport. She fetches job logs and verifies the initial API request carries credentials while the signed-URL request does not, and every read receives the declared byte bound.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
 
 ### `nubble_repo_topology` — Index supplied repository sources within a budget
 
@@ -1228,6 +1240,30 @@ Agentic Recipe catalog id `guided_coding` with `environment.local_work: project_
 #### Validation
 
 Harness `user_story` stage `070_fangore_coding_write_guard.yaml` in suite `fangore_guided_coding`. Asserts the seeded module still contains its public defs and `.mechaharness/write_guard_note.md` mentions refused/gutting. Unit coverage in `tests/test_coding_write_guard.py`.
+
+### `fangore_compaction_strategy_binding` — Use the Config-bound compaction policy in CLI diagnostics
+
+Fangore starts pass_through/mock and overrides ContextCompactionStrategy. He executes the compaction diagnostic and verifies both it and paired decision-memory evaluation receive the exact bound strategy.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_compaction_total_budget` — Enforce total delivered context characters
+
+Fangore starts pass_through/mock and compacts a ten-character message with a three-character total budget. He verifies the delivered representation fits the budget and discloses the reduction.
+
+#### Implementation
+
+context_compaction_staged resolves ContextCompactionStrategy via Config; DefaultStagedCompaction enforces max_chars on delivered message content and returns out-of-band provenance.
+
+#### Validation
+
+Hard content and budget assertions; tests/test_context_compaction_contracts.py separately covers distinct tool identities, structured overflow, zero budget and invalid limits.
 
 ### `fangore_completer_flavors` — Wire same-lane Completer flavors without forking the library
 
@@ -2488,6 +2524,54 @@ Harness `user_story` stage `060_fangore_harness_tool_loop_graph.yaml`: environme
 
 [^ai-asst-nc-harness]: [AI assistant host-friction inspiration](https://github.com/rl337/mechaharness/blob/main/docs/inspiration/ai-assistant-host-friction-inspiration.md) — Harness-interior node components
 
+### `fangore_host_coding_bindings` — Honor coding host class hooks and filesystem overrides
+
+Fangore starts pass_through/mock and assembles ProjectCodingConfig with replacement connection, forge and git classes, a MemoryEnvironment and a MemoryFilesystem. He invokes read_file on memory-only content and verifies the declared bindings reached the tool.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_controller_denial` — Preserve the host controller when a tool loop dispatches
+
+Fangore supplies a controller that permits graph execution but denies filesystem reads. He starts the CLI host with pass_through/mock and executes a harmless lookup through tool_loop. The exact controller must receive the access check and prevent the callback.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_envelope_expiry` — Reject tools covered by an expired host envelope
+
+Fangore starts pass_through/mock with a fixed host clock and an expired capability envelope. He invokes the tool loop and verifies that no tool callback is reached.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_invalid_catalog` — Reject a broken configured recipe catalog
+
+Fangore starts pass_through/mock and asks registry discovery to construct a host whose recipe catalog declaration fails. He verifies the original error remains visible instead of receiving an apparently valid default catalog.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
 ### `fangore_host_kit_event_tap` — Tap graph node events from the blessed host executor
 
 Fangore starts the CLI host with family `pass_through` and backend `mock`. Fangore’s console needs live path lighting as a durable plan runs. They want the same short host wiring used for submit-once jobs — not a second hand-built executor — and still receive node start and end events for the active steps. Complements `fangore_host_kit_submit_once` and feeds console zoom stories such as `fangore_conversational_tool_loop`. He walks product steps (infer) and verifies completion from the structured observation expects on this scenario. [^ai-asst-hf05-insp]
@@ -2498,7 +2582,7 @@ Fangore starts the CLI host with family `pass_through` and backend `mock`. Fango
 
 #### Validation
 
-Harness `user_story` stage `070_fangore_host_kit_event_tap.yaml`: environment + graph + steps + complete expects.
+The callback must receive graph lifecycle and inference/cost events; the supplied host controller also writes access checks to the shared queryable sink. Exact callback ordering of independently supplied collaborators is not prescribed.
 
 #### Footnotes
 
@@ -2535,6 +2619,90 @@ Acceptance walks the registered CLI verb (TestHarnessCliConfig promotes remainin
 #### Validation
 
 Harness `user_story` walks the promoted product/test verb (no `probe:` wrapper); hard expects on declared observation keys. Stage id `fangore_host_kit_submit_once__resume_uncertain_with_handle` (scenario `resume_uncertain_with_handle`).
+
+### `fangore_host_metered_recipe_budget` — Stop a conversational recipe when inference consumes its budget
+
+Fangore starts pass_through/mock with a one-unit hard ceiling, a recording model and a real tool. He invokes conversational_tool_loop. The first inference consumes the ceiling; the tool and second inference must not run. Exactly one incurred unit remains reported.
+
+#### Implementation
+
+The CLI adapter reuses ConversationalToolLoopRunner and the Config-built harness dispatcher. Per-attempt callbacks debit components once; NodeOutcome.cost_units retains actual cost and precharged_cost_units tells GraphExecutor which debit is already applied.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_observed_trace` — Inspect an observed child graph without replaying its recorded work
+
+Fangore starts pass_through/mock and reloads a graph whose controller carries an observed child trace. He runs the controller and verifies that no runner for the recorded child is needed or called, while the child remains visible and non-executable.
+
+#### Implementation
+
+GraphNode.subgraph_mode persists execution ownership. GraphExecutor and DefaultLinkageResolver use GraphNode.executes_subgraph; node_components_for still exposes observational children. This supports conversational_tool_loop retries without replaying a trace as executable work.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_real_conversation` — Run real tools with the original conversational recipe transcript
+
+Fangore starts pass_through/mock with a recording Completer and a real registered lookup callback. He runs conversational_tool_loop and checks the initial task, tool schemas, real invocation, host authorization and returned evidence on the next model request.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_reason_environment` — Resolve reason requests from the bound host environment
+
+Fangore starts pass_through/mock, then runs two Config-built OpenAI-compatible adapters against recording HTTP clients. Their distinct MemoryEnvironments must control the actual HTTP timeout and synthetic authorization header independently.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_resume_budget` — Keep one spend ledger across graph continuation
+
+Fangore starts pass_through/mock with a two-unit hard ceiling and a two-node graph. He starts and continues the same graph and verifies that the second inference is refused after the first consumes the budget.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_shared_runtime` — Keep graph execution on the supplied event and filesystem services
+
+Fangore starts pass_through/mock with distinct host collaborators. He walks an inference graph and verifies that the graph executor uses the CLI event log, the host sink receives lifecycle events, and the filesystem remains the supplied instance.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
+
+### `fangore_host_zero_budget` — Apply the host spend ceiling before stepped inference
+
+Fangore starts pass_through/mock with a zero hard spend ceiling, then starts graph_walk on positive-cost inference. The graph must fail before invoking the model.
+
+#### Implementation
+
+Story-local runtime_dependency_contract binds adversarially distinct doubles through Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig, OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs, cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and recipe_runner. No simulated production tool dispatcher.
+
+#### Validation
+
+Hard expectations on actual callbacks, provider requests, collaborator identity and event sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py, tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.
 
 ### `fangore_human_review_pending` — Hold mutations until a matching human approval exists
 

@@ -1,0 +1,21 @@
+{
+  "id": "distinct_revisions",
+  "description": "Compaction contract: distinct_revisions",
+  "inputs": {
+    "messages": [
+      {
+        "role": "tool",
+        "source_revision": "r1",
+        "content": "{}"
+      },
+      {
+        "role": "tool",
+        "source_revision": "r2",
+        "content": "{}"
+      }
+    ]
+  },
+  "expect": {
+    "message_count": 2
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "expired_envelope",
+  "mode": "tool_loop",
+  "expired": true,
+  "expect": {
+    "calls": 0
+  },
+  "description": "Host-owned runtime acceptance: expired_envelope"
+}

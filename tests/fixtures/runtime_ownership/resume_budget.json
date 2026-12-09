@@ -1,0 +1,11 @@
+{
+  "id": "resume_budget",
+  "mode": "graph",
+  "limit": 2,
+  "continue": true,
+  "expect": {
+    "requests": 1,
+    "status": "failed"
+  },
+  "description": "Host-owned runtime acceptance: resume_budget"
+}

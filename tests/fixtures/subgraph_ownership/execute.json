@@ -1,0 +1,12 @@
+{
+  "id": "execute",
+  "description": "Execution ownership survives recorded graph inspection and reload",
+  "mode": "execute",
+  "reload": false,
+  "remove_mode": false,
+  "kind": "controller",
+  "expect": {
+    "controller": 0,
+    "child": 1
+  }
+}

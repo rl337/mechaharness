@@ -1,0 +1,48 @@
+{
+  "id": "redirect_loop",
+  "description": "Injected no-redirect log contract: redirect_loop",
+  "replies": [
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    },
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    },
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    },
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    },
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    },
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https://signed.example.test/logs"
+      }
+    }
+  ],
+  "max_bytes": 100,
+  "expect": {
+    "ok": false,
+    "calls": 6,
+    "redirects_unauthenticated": true
+  }
+}

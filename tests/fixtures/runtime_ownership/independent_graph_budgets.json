@@ -1,0 +1,11 @@
+{
+  "id": "independent_graph_budgets",
+  "mode": "graph",
+  "restart": true,
+  "limit": 3,
+  "expect": {
+    "status": "ok",
+    "requests": 2
+  },
+  "description": "Component accounting and host ownership: independent_graph_budgets"
+}

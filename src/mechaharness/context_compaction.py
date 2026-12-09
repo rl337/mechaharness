@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 from abc import ABC, abstractmethod
+from copy import deepcopy
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -39,13 +40,14 @@ class CompactionInput(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     messages: list[dict[str, Any]] = Field(default_factory=list)
-    max_messages: int | None = None
-    max_chars: int | None = None
-    # When set, tool-role JSON is distilled via schema-aware delivery instead of
-    # a blind prefix slice (MH-CTX-ATTR-01).
+    max_messages: int | None = Field(default=None, ge=0, strict=True)
+    # Total characters in delivered content (not message-envelope metadata).
+    max_chars: int | None = Field(default=None, ge=0, strict=True)
+    # Tool-role JSON is validated before retention. Required-field loss is
+    # disclosed out of band; malformed fragments are never retained.
     required_fields: list[str] = Field(default_factory=list)
     structured_tool_roles: list[str] = Field(default_factory=lambda: ["tool"])
-    distill_max_chars: int = 200
+    distill_max_chars: int = Field(default=200, ge=0, strict=True)
 
 
 class CompactionResult(BaseModel):
@@ -67,7 +69,7 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
     """Lossless dedupe → distill truncations → optional lossy drop of oldest."""
 
     def compact(self, inp: CompactionInput) -> CompactionResult:
-        messages = [dict(m) for m in inp.messages]
+        messages = deepcopy(inp.messages)
         stages: list[CompactionStage] = []
         discarded: list[str] = []
         deficits: list[dict[str, Any]] = []
@@ -75,11 +77,7 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
         # Lossless: drop exact duplicate adjacent user contents
         deduped: list[dict[str, Any]] = []
         for msg in messages:
-            if (
-                deduped
-                and deduped[-1].get("role") == msg.get("role")
-                and deduped[-1].get("content") == msg.get("content")
-            ):
+            if deduped and deduped[-1] == msg:
                 discarded.append("deduplicated")
                 continue
             deduped.append(msg)
@@ -93,11 +91,7 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
         for msg in messages:
             content = msg.get("content")
             role = str(msg.get("role") or "")
-            if (
-                role in structured_roles
-                and isinstance(content, str)
-                and _looks_like_json(content)
-            ):
+            if role in structured_roles and isinstance(content, str) and _looks_like_json(content):
                 try:
                     produced = json.loads(content)
                 except json.JSONDecodeError:
@@ -109,7 +103,6 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
                     observation_id=str(msg.get("tool_call_id") or "obs:compact"),
                     structured=True,
                 )
-                distilled.append({**msg, "content": delivery["delivered_content"]})
                 if delivery["truncated"] or delivery["deficit"]:
                     discarded.append("truncated_content")
                 if delivery["deficit"]:
@@ -121,11 +114,12 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
                             "payload_valid": delivery["payload_valid"],
                         }
                     )
+                # Broken JSON is an out-of-band deficit, never a retained fragment.
+                if delivery["payload_valid"]:
+                    distilled.append({**msg, "content": delivery["delivered_content"]})
                 continue
             if isinstance(content, str) and len(content) > inp.distill_max_chars:
-                distilled.append(
-                    {**msg, "content": content[: inp.distill_max_chars] + "…"}
-                )
+                distilled.append({**msg, "content": content[: inp.distill_max_chars]})
                 discarded.append("truncated_content")
             else:
                 distilled.append(msg)
@@ -136,17 +130,63 @@ class DefaultStagedCompaction(ContextCompactionStrategy):
         # Lossy: drop oldest beyond max_messages
         if inp.max_messages is not None and len(messages) > inp.max_messages:
             drop = len(messages) - inp.max_messages
+            for msg in messages[:drop]:
+                if inp.required_fields and msg.get("role") in structured_roles:
+                    deficits.append(
+                        {
+                            "observation_id": msg.get("tool_call_id"),
+                            "omitted_fields": list(inp.required_fields),
+                            "reason": "message_budget",
+                        }
+                    )
             messages = messages[drop:]
             discarded.extend(["dropped_oldest"] * drop)
             stages.append("lossy")
 
+        def content_chars(message: dict[str, Any]) -> int:
+            value = message.get("content")
+            if value is None:
+                return 0
+            return (
+                len(value) if isinstance(value, str) else len(json.dumps(value, ensure_ascii=False))
+            )
+
+        if inp.max_chars is not None:
+            remaining = inp.max_chars
+            retained = []
+            for msg in reversed(messages):
+                size = content_chars(msg)
+                if size <= remaining:
+                    retained.append(msg)
+                    remaining -= size
+                    continue
+                discarded.append("char_budget")
+                stages.append("lossy")
+                content = msg.get("content")
+                if msg.get("role") in structured_roles:
+                    deficits.append(
+                        {
+                            "observation_id": msg.get("tool_call_id"),
+                            "omitted_fields": list(inp.required_fields),
+                            "reason": "char_budget",
+                        }
+                    )
+                elif remaining and isinstance(content, str):
+                    retained.append({**msg, "content": content[:remaining]})
+                    remaining = 0
+            messages = list(reversed(retained))
+
         return CompactionResult(
             messages=messages,
-            stages_applied=stages,
+            stages_applied=list(dict.fromkeys(stages)),
             discarded_classes=sorted(set(discarded)),
             provenance={
                 "strategy": "default_staged",
                 "structured_deficits": deficits,
+                "delivered_chars": sum(content_chars(message) for message in messages),
+                "max_chars": inp.max_chars,
+                "delivery_complete": not deficits
+                and not any(c != "deduplicated" for c in discarded),
             },
         )
 

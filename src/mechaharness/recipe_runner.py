@@ -17,7 +17,7 @@ from mechaharness.config import Settings
 from mechaharness.core.access import GrantPolicyLike
 from mechaharness.core.contract import RunRequest, RunResponse
 from mechaharness.core.events import EventLog
-from mechaharness.di import build_injector
+from mechaharness.di import build_injector, get_injector
 from mechaharness.factory import settings_from_request
 from mechaharness.graph import ExecutionGraph
 from mechaharness.graph_executor import GraphExecutor, GraphNodeRunner, GraphResult
@@ -26,7 +26,6 @@ from mechaharness.graph_templates.base import (
     GraphTemplateParams,
     GraphTemplateRegistry,
 )
-from mechaharness.graph_templates.catalog import default_graph_templates
 from mechaharness.harness.base import AbstractHarness
 from mechaharness.harness_run_runner import (
     BackendDescribeRunner,
@@ -44,26 +43,20 @@ def resolve_registry(
     registry: GraphTemplateRegistry | None = None,
     *,
     injector: Any | None = None,
+    config: Any | None = None,
 ) -> GraphTemplateRegistry:
     """Return ``registry``, else the DI ``GraphTemplate`` catalog facade.
 
     Prefer ``injector.inject(GraphTemplateRegistry)`` / ``catalog_keys`` so
     membership matches ``MechaHarnessConfig.graph_template_classes()``. The
-    ``default_graph_templates()`` fallback uses the same class map.
+    Invalid configuration propagates; explicit default catalogs remain available.
     """
     if registry is not None:
         return registry
     if injector is not None:
         return cast(GraphTemplateRegistry, injector.inject(GraphTemplateRegistry))
-    try:
-        from mechaharness.di import build_injector
-
-        return cast(
-            GraphTemplateRegistry,
-            build_injector().inject(GraphTemplateRegistry),
-        )
-    except Exception:
-        return default_graph_templates()
+    resolved = get_injector(config) if config is not None else build_injector()
+    return cast(GraphTemplateRegistry, resolved.inject(GraphTemplateRegistry))
 
 
 def list_recipes(

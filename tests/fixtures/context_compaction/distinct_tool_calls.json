@@ -1,0 +1,21 @@
+{
+  "id": "distinct_tool_calls",
+  "description": "Compaction contract: distinct_tool_calls",
+  "inputs": {
+    "messages": [
+      {
+        "role": "tool",
+        "tool_call_id": "a",
+        "content": "{}"
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "b",
+        "content": "{}"
+      }
+    ]
+  },
+  "expect": {
+    "message_count": 2
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "metered_zero",
+  "description": "Shared graph ledger contract: metered_zero",
+  "attempts": [
+    {
+      "cost_units": 0,
+      "precharged_cost_units": 0
+    }
+  ],
+  "fallback": 9,
+  "expect": {
+    "spent": 0,
+    "calls": 1
+  }
+}

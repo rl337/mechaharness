@@ -167,6 +167,7 @@ def tapping_event_log(
         on_event=on_event,
     )
 
+
 SubmitCallable = Callable[
     [GraphNode, EffectRecord, GraphRunContext],
     Union[EffectDispatchResult, Awaitable[EffectDispatchResult]],
@@ -384,6 +385,8 @@ def host_graph_executor(
     crash_probe: CrashProbe | None = None,
     agent_id: str = "host",
     event_log: EventLog | None = None,
+    access_control: AccessControl | None = None,
+    datetime_service: DateTimeService | None = None,
 ) -> GraphExecutor:
     """Build a :class:`GraphExecutor` via Config inject (blessed host path).
 
@@ -463,6 +466,14 @@ def host_graph_executor(
 
         def get_event_log(self) -> EventLog | None:
             return elog
+
+        def get_access_control(self) -> AccessControl | None:
+            return access_control
+
+        def get_datetime_service(self) -> DateTimeService | type[DateTimeService]:
+            return (
+                datetime_service if datetime_service is not None else super().get_datetime_service()
+            )
 
         def configure(self) -> None:
             super().configure()

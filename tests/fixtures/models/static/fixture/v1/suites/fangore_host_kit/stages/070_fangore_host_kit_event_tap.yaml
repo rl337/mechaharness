@@ -2,19 +2,19 @@ id: fangore_host_kit_event_tap
 suite: fangore_host_kit
 persona: fangore
 title: Tap graph node events from the blessed host executor
-narrative: Fangore starts the CLI host with family `pass_through` and backend `mock`. Fangore’s console
-  needs live path lighting as a durable plan runs. They want the same short host wiring used for submit-once
-  jobs — not a second hand-built executor — and still receive node start and end events for the active
-  steps. Complements `fangore_host_kit_submit_once` and feeds console zoom stories such as `fangore_conversational_tool_loop`.
-  He walks product steps (infer) and verifies completion from the structured observation expects on this
-  scenario. [^ai-asst-hf05-insp]
+narrative: "Fangore starts the CLI host with family `pass_through` and backend `mock`. Fangore\u2019s\
+  \ console needs live path lighting as a durable plan runs. They want the same short host wiring used\
+  \ for submit-once jobs \u2014 not a second hand-built executor \u2014 and still receive node start and\
+  \ end events for the active steps. Complements `fangore_host_kit_submit_once` and feeds console zoom\
+  \ stories such as `fangore_conversational_tool_loop`. He walks product steps (infer) and verifies completion\
+  \ from the structured observation expects on this scenario. [^ai-asst-hf05-insp]"
 implementation: '`mechaharness.host_kit.host_graph_executor` accepts `event_log=`. `tapping_event_log`
   / `TappingEventLog` forward emits to a host callback while preserving query. `CliInstrumentor` stamps
   then taps the blessed executor log so consoles see `core:graph_node_start` / `core:graph_node_end` on
   the same path as CLI infer (HF-05).'
-validation: >
-  Harness `user_story` stage `070_fangore_host_kit_event_tap.yaml`: environment + graph + steps
-  + complete expects.
+validation: The callback must receive graph lifecycle and inference/cost events; the supplied host controller
+  also writes access checks to the shared queryable sink. Exact callback ordering of independently supplied
+  collaborators is not prescribed.
 footnotes:
 - id: ai-asst-hf05-insp
   label: AI assistant host-friction inspiration
@@ -36,10 +36,9 @@ complete:
   - kind: equals
     key: status
     value: ok
-  - kind: exactly
+  - kind: includes
     key: tapped_event_types
     value:
-    - core:access_check
     - core:graph_start
     - core:graph_node
     - core:graph_node_start
@@ -54,6 +53,7 @@ complete:
     value:
     - core:inference
     - core:cost
+    - core:access_check
   - kind: positive
     key: total_tokens
   - kind: lte

@@ -6,6 +6,8 @@ import inspect
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import Any
 
+from pyiv.process import Environment
+
 from mechaharness.graph import ExecutionGraph, GraphNode, NodeStatus
 from mechaharness.graph_executor import GraphNodeRunner, GraphRunContext, NodeOutcome
 from mechaharness.stop_contract import StopContract
@@ -16,6 +18,10 @@ NestedRunFn = Callable[[ExecutionGraph, GraphRunContext, str], Awaitable[Any]]
 # Optional MCP / host progress: kwargs include tool_round (1-based) and
 # either phase=\"inference\" or tool=<name>.
 ProgressFn = Callable[..., None]
+
+
+class ToolLoopAdmissionStopped(RuntimeError):
+    """The next component was not admitted and has not been attempted."""
 
 
 class ConversationalToolLoopRunner(GraphNodeRunner):
@@ -36,12 +42,16 @@ class ConversationalToolLoopRunner(GraphNodeRunner):
         dispatch_tool: ToolFn,
         nested_run: NestedRunFn | None = None,
         on_progress: ProgressFn | None = None,
+        environment: Environment | None = None,
+        recover_without_tool_calls: bool = False,
     ) -> None:
         self._kinds = list(kinds or ["conversational_tool_loop"])
         self._complete = complete
         self._dispatch_tool = dispatch_tool
         self._nested_run = nested_run
         self._on_progress = on_progress
+        self._environment = environment
+        self._recover_without_tool_calls = recover_without_tool_calls
 
     def kinds(self) -> Sequence[str]:
         return list(self._kinds)
@@ -50,6 +60,7 @@ class ConversationalToolLoopRunner(GraphNodeRunner):
         return []
 
     async def run(self, node: GraphNode, *, context: GraphRunContext) -> NodeOutcome:
+        node.subgraph_mode = "observe"
         max_iterations = int(node.payload.get("max_iterations") or 8)
         stop_raw = node.stop_contract
         if isinstance(stop_raw, dict) and stop_raw.get("max_iterations") is not None:
@@ -96,7 +107,11 @@ class ConversationalToolLoopRunner(GraphNodeRunner):
                 from mechaharness.inference_progress import InferenceTimeoutError
 
                 llm_node = child.nodes[llm_id]
-                llm_node.status = NodeStatus.FAILED
+                llm_node.status = (
+                    NodeStatus.BLOCKED
+                    if isinstance(exc, ToolLoopAdmissionStopped)
+                    else NodeStatus.FAILED
+                )
                 llm_node.payload = {
                     **llm_node.payload,
                     "error": str(exc),
@@ -149,22 +164,20 @@ class ConversationalToolLoopRunner(GraphNodeRunner):
                 # Thinking models often burn the token budget on reasoning with
                 # empty content and no tool_calls — nudge rather than finish.
                 # Some also dump the plan into content without a tool_call.
-                thinking_only = (
-                    not content_text.strip()
-                    and bool(reasoning_text.strip())
-                )
+                thinking_only = not content_text.strip() and bool(reasoning_text.strip())
                 prose_without_tools = (
                     bool(content_text.strip())
                     and "<tool_call" not in content_text.lower()
                     and len(content_text.strip()) > 40
                 )
                 if (
-                    (broken or thinking_only or prose_without_tools)
+                    self._recover_without_tool_calls
+                    and (broken or thinking_only or prose_without_tools)
                     and round_i + 1 < max_iterations
                 ):
                     nudge = (
                         "Your previous tool_call was malformed or truncated. "
-                        "Emit one complete <tool_call>{\"name\":...\"arguments\":{...}}"
+                        'Emit one complete <tool_call>{"name":..."arguments":{...}}'
                         "</tool_call> JSON block, then continue."
                         if broken
                         else (
@@ -179,9 +192,7 @@ class ConversationalToolLoopRunner(GraphNodeRunner):
                     continue
                 node.subgraph = child.checkpoint()
                 if self._nested_run is not None:
-                    await self._nested_run(
-                        child, context, f"{context.run_id}:{node.id}:r{round_i}"
-                    )
+                    await self._nested_run(child, context, f"{context.run_id}:{node.id}:r{round_i}")
                 break
 
             for t_i, call in enumerate(tool_calls):
@@ -209,9 +220,19 @@ class ConversationalToolLoopRunner(GraphNodeRunner):
                 recipe_graph = call.get("subgraph") or call.get("recipe_graph")
                 if isinstance(recipe_graph, dict):
                     child.nodes[tc_id].subgraph = recipe_graph
-                result = self._dispatch_tool(name, args)
-                if inspect.isawaitable(result):
-                    result = await result
+                try:
+                    result = self._dispatch_tool(name, args)
+                    if inspect.isawaitable(result):
+                        result = await result
+                except Exception as exc:
+                    child.nodes[tc_id].status = (
+                        NodeStatus.BLOCKED
+                        if isinstance(exc, ToolLoopAdmissionStopped)
+                        else NodeStatus.FAILED
+                    )
+                    child.nodes[tc_id].error = str(exc)
+                    node.subgraph = child.checkpoint()
+                    return NodeOutcome(status=NodeStatus.FAILED, error=f"tool_error: {exc}")
                 child.nodes[tc_id].status = NodeStatus.SUCCEEDED
                 child.nodes[tc_id].payload = {
                     **child.nodes[tc_id].payload,
@@ -221,17 +242,13 @@ class ConversationalToolLoopRunner(GraphNodeRunner):
                     {
                         "role": "tool",
                         "tool_call_id": call.get("id"),
-                        "content": result
-                        if isinstance(result, str)
-                        else str(result),
+                        "content": result if isinstance(result, str) else str(result),
                     }
                 )
 
             node.subgraph = child.checkpoint()
             if self._nested_run is not None:
-                await self._nested_run(
-                    child, context, f"{context.run_id}:{node.id}:r{round_i}"
-                )
+                await self._nested_run(child, context, f"{context.run_id}:{node.id}:r{round_i}")
         else:
             # Exhausted max_iterations with tools still requested.
             node.subgraph = child.checkpoint()
@@ -271,20 +288,18 @@ class ConversationalToolLoopRunner(GraphNodeRunner):
         if not inspect.isawaitable(raw):
             return raw
 
-        timeout = inference_timeout_seconds()
+        timeout = inference_timeout_seconds(self._environment)
 
         def on_tick(elapsed: float) -> None:
             # Tick only while the Completer awaitable is still pending.
             report_mcp_progress(
                 f"tool_round {tool_round}",
                 "inference",
-                message=(
-                    f"still running ({int(elapsed)}s / {int(timeout)}s)"
-                ),
+                message=(f"still running ({int(elapsed)}s / {int(timeout)}s)"),
             )
             self._emit_progress(tool_round=tool_round, phase="inference")
 
-        return await await_while_running(raw, on_tick=on_tick)
+        return await await_while_running(raw, on_tick=on_tick, environment=self._environment)
 
     def _emit_progress(
         self, *, tool_round: int, phase: str | None = None, tool: str | None = None

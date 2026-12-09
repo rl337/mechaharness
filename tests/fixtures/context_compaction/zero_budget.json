@@ -1,0 +1,21 @@
+{
+  "id": "zero_budget",
+  "description": "Compaction contract: zero_budget",
+  "inputs": {
+    "messages": [
+      {
+        "role": "tool",
+        "content": "{\"fact\":1}"
+      }
+    ],
+    "required_fields": [
+      "fact"
+    ],
+    "max_chars": 0
+  },
+  "expect": {
+    "delivered_chars": 0,
+    "message_count": 0,
+    "deficit": true
+  }
+}
