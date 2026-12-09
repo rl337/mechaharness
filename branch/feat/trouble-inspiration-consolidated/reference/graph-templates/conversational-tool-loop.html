@@ -96,6 +96,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../job-lanes.html">Job lanes and JobLaneBroker</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../judge.html">Judge (<code class="docutils literal notranslate"><span class="pre">judge()</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../node-components.html">Node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../runtime-ownership.html">Runtime ownership contracts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../stepped-graph-execution.html">Stepped graph execution</a></li>
 </ul>
 <ul>
@@ -306,6 +307,31 @@ pre-unrolling max iterations. Node components use existing kinds only.</p>
 <li><p>HF-08: <code class="docutils literal notranslate"><span class="pre">embed_recipe_as_tool</span></code> in <code class="docutils literal notranslate"><span class="pre">mechaharness.node_component</span></code></p></li>
 <li><p>Requirements: <a class="reference internal" href="../../requirements/dynamic-tool-graph.html"><span class="std std-doc">dynamic-tool-graph.md</span></a></p></li>
 </ul>
+</section>
+<section id="cli-execution">
+<h2>CLI execution<a class="headerlink" href="#cli-execution" title="Link to this heading"></a></h2>
+<p>The CLI adapter sends the original prompt, complete transcript and registered
+tool schemas to the bound Completer. It invokes actual tools through the
+Config-built harness, preserving the host access controller and capability
+envelope. Unknown tools and dispatch failures remain failed child nodes. Test
+hosts must register their own tool doubles; production does not install a
+synthetic lookup callback.</p>
+<p>Additional owning acceptance: <code class="docutils literal notranslate"><span class="pre">fangore_host_real_conversation</span></code>,
+<code class="docutils literal notranslate"><span class="pre">fangore_host_controller_denial</span></code>, and <code class="docutils literal notranslate"><span class="pre">fangore_host_envelope_expiry</span></code>. See
+<a class="reference internal" href="../runtime-ownership.html"><span class="std std-doc">runtime ownership</span></a>.</p>
+<p>Recorded interiors use <code class="docutils literal notranslate"><span class="pre">GraphNode.subgraph_mode=&quot;observe&quot;</span></code>: they remain
+inspectable but do not replace their controller’s execution on retry. The default
+<code class="docutils literal notranslate"><span class="pre">&quot;execute&quot;</span></code> mode remains for ordinary embedded subgraphs. Explicit
+<code class="docutils literal notranslate"><span class="pre">kind=&quot;subgraph&quot;</span></code> nodes cannot be observational. Resuming a legacy checkpoint
+with kind <code class="docutils literal notranslate"><span class="pre">conversational_tool_loop</span></code>, payload phase <code class="docutils literal notranslate"><span class="pre">tools</span></code>, attached children,
+and no mode raises an actionable compatibility error. The importer must set
+<code class="docutils literal notranslate"><span class="pre">subgraph_mode=&quot;observe&quot;</span></code> for recorded traces or <code class="docutils literal notranslate"><span class="pre">&quot;execute&quot;</span></code> for executable
+children before resuming; ownership cannot be inferred safely from that shape.
+Unrelated legacy embedded graphs keep their default executable behavior.</p>
+<p>The public CLI controller uses one whole-controller attempt. This avoids implicit
+repetition of real tools after an error; it does not provide exactly-once effects
+across crashes, explicit restarts, or model-requested repeated calls. Hosts opting
+into generic controller retries remain responsible for effect idempotency.</p>
 </section>
 </section>
 

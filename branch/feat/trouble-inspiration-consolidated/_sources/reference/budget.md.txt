@@ -72,3 +72,31 @@ no-op defaults.
 
 - [Access control](./access.md) — grants + recipe-run kwargs
 - [Host integration](../requirements/host-integration.md) — HOST-08
+
+## Component-metered runners
+
+`NodeOutcome.cost_units` is the actual cost of one runner attempt.
+`precharged_cost_units=None` preserves executor charging for legacy runners.
+A numeric value (including zero) declares how much of that attempt's cost was
+already debited to its shared graph `Budget`; the executor charges only the
+remainder. Both amounts must be finite and nonnegative, and the precharged
+amount cannot exceed the total. The marker is a trusted-runner contract, not
+proof that an arbitrary caller really made the debit.
+
+The conversational CLI adapter checks admission before every inference/tool,
+records incurred costs before later conversion can fail, and settles recorded
+tool costs in `finally`. Its invocation-local callbacks share the graph ledger;
+actual component costs remain in cost events and `component_cost_units` on the
+controller outcome. No-op rejected escalation carries zero cost. Cancelled
+runner outcomes are terminal during soft-budget wind-down, so it does not
+masquerade as completed work. A cancelled outcome without a soft stop is rejected
+as a non-success. Unadmitted loop components remain blocked in the child graph.
+Soft exhaustion is terminal; a newly permitted retry must be started explicitly,
+not interpreted as completion of those blocked components.
+
+Budget admission stops later work after a limit is reached. A call whose actual
+cost is unknown in advance may overshoot a positive remaining balance; this
+contract does not introduce a reservation system.
+
+Owning story: `fangore_host_metered_recipe_budget`. Regression matrices:
+`tests/fixtures/graph_budget_charging/` and `tests/fixtures/runtime_ownership/`.

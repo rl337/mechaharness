@@ -20,7 +20,7 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Stepped graph execution" href="stepped-graph-execution.html" />
+    <link rel="next" title="Runtime ownership contracts" href="runtime-ownership.html" />
     <link rel="prev" title="Judge (judge())" href="judge.html" /> 
 </head>
 
@@ -96,6 +96,7 @@
 <li class="toctree-l1"><a class="reference internal" href="job-lanes.html">Job lanes and JobLaneBroker</a></li>
 <li class="toctree-l1"><a class="reference internal" href="judge.html">Judge (<code class="docutils literal notranslate"><span class="pre">judge()</span></code>)</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-ownership.html">Runtime ownership contracts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stepped-graph-execution.html">Stepped graph execution</a></li>
 </ul>
 <ul>
@@ -327,6 +328,12 @@ records (parent + kind + status) for host lighting. Prefer aligning with
 <p>Every Agentic Recipe reference page SHOULD list node components per graph node
 (see <code class="docutils literal notranslate"><span class="pre">.cursor/skills/agentic-recipes/SKILL.md</span></code>). Soft points are <code class="docutils literal notranslate"><span class="pre">soft_point</span></code>
 components of the nodes that expose them.</p>
+<p>Recorded child graphs remain visualizable when <code class="docutils literal notranslate"><span class="pre">GraphNode.subgraph_mode</span></code> is
+<code class="docutils literal notranslate"><span class="pre">observe</span></code>. Their <code class="docutils literal notranslate"><span class="pre">child_graph</span></code> component is non-executable and reports the mode
+in its derived detail. Executable embeds retain the default <code class="docutils literal notranslate"><span class="pre">execute</span></code> mode;
+rendering must not turn a recorded trace into new work. Owning story:
+<code class="docutils literal notranslate"><span class="pre">fangore_host_observed_trace</span></code>; unit matrix:
+<code class="docutils literal notranslate"><span class="pre">tests/fixtures/subgraph_ownership/</span></code>.</p>
 </section>
 </section>
 
@@ -335,7 +342,7 @@ components of the nodes that expose them.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="judge.html" class="btn btn-neutral float-left" title="Judge (judge())" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="stepped-graph-execution.html" class="btn btn-neutral float-right" title="Stepped graph execution" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="runtime-ownership.html" class="btn btn-neutral float-right" title="Runtime ownership contracts" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

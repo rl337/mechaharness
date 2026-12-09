@@ -96,6 +96,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../reference/job-lanes.html">Job lanes and JobLaneBroker</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../reference/judge.html">Judge (<code class="docutils literal notranslate"><span class="pre">judge()</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../reference/node-components.html">Node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/runtime-ownership.html">Runtime ownership contracts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../reference/stepped-graph-execution.html">Stepped graph execution</a></li>
 </ul>
 <ul>
@@ -619,6 +620,51 @@ verb receive the same bound policy.</p>
 instance. Independent default injectors have independent denial memory. Passing
 an explicit instance intentionally shares the lifetime selected by the host.
 The Config object no longer caches a mutable denial store.</p>
+<section id="cli-runtime-ownership">
+<h3>CLI runtime ownership<a class="headerlink" href="#cli-runtime-ownership" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CliInstrumentor</span></code> is a composition facade. Supply <code class="docutils literal notranslate"><span class="pre">filesystem=</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cost_accountant=</span></code>, <code class="docutils literal notranslate"><span class="pre">access_control=</span></code>, <code class="docutils literal notranslate"><span class="pre">capability_envelope=</span></code> and <code class="docutils literal notranslate"><span class="pre">event_log=</span></code>
+when the host owns those services. Defaults are resolved once through Config.
+Its <code class="docutils literal notranslate"><span class="pre">create_tool_harness()</span></code> and <code class="docutils literal notranslate"><span class="pre">create_graph_executor()</span></code> factories preserve the
+supplied collaborators. CLI verbs use the typed <code class="docutils literal notranslate"><span class="pre">filesystem</span></code>, <code class="docutils literal notranslate"><span class="pre">cost_accountant</span></code>,
+<code class="docutils literal notranslate"><span class="pre">completer</span></code>, <code class="docutils literal notranslate"><span class="pre">datetime_service</span></code> and <code class="docutils literal notranslate"><span class="pre">event_log</span></code> properties.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">graph_walk</span></code> session keeps one <code class="docutils literal notranslate"><span class="pre">Budget</span></code> across start/step/continue/until.
+Starting an independent graph creates a fresh ledger. Command grants cannot
+expand the host’s access policy or replace its envelope. Put permissions on the
+host configuration, and use command grants only to constrain the graph envelope.</p>
+<p>Override <code class="docutils literal notranslate"><span class="pre">get_context_compaction_strategy()</span></code> to bind a
+<code class="docutils literal notranslate"><span class="pre">ContextCompactionStrategy</span></code> class or instance. Both <code class="docutils literal notranslate"><span class="pre">context_compaction_staged</span></code>
+and <code class="docutils literal notranslate"><span class="pre">context_decision_memory</span></code> resolve that binding. Direct Python callers may
+still pass a strategy explicitly.</p>
+</section>
+<section id="reason-connection-and-github-log-transport">
+<h3>Reason connection and GitHub log transport<a class="headerlink" href="#reason-connection-and-github-log-transport" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">get_reason_connection()</span></code> binds <code class="docutils literal notranslate"><span class="pre">ReasonConnectionConfig</span></code>. It receives <code class="docutils literal notranslate"><span class="pre">Settings</span></code>
+and the injected <code class="docutils literal notranslate"><span class="pre">Environment</span></code>; it owns the <code class="docutils literal notranslate"><span class="pre">OPENAI_API_KEY</span></code> fallback and
+<code class="docutils literal notranslate"><span class="pre">MECHA_HTTP_TIMEOUT_SECONDS</span></code>. Explicit Settings credentials win. An explicit
+adapter <code class="docutils literal notranslate"><span class="pre">timeout=</span></code> wins over the connection timeout; nonpositive or nonfinite
+values fail. Config supplies the connection to <code class="docutils literal notranslate"><span class="pre">OpenAICompatStrategy</span></code> automatically.
+Legacy direct construction remains supported as an explicit composition boundary
+using process defaults; pass <code class="docutils literal notranslate"><span class="pre">connection=</span></code> to control that direct path. Backend selection remains
+a bootstrap Settings operation, distinct from runtime connection resolution.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ProjectCodingConfig</span></code> honors the class or instance returned by
+<code class="docutils literal notranslate"><span class="pre">get_github_connection()</span></code>, <code class="docutils literal notranslate"><span class="pre">get_github_client()</span></code> and <code class="docutils literal notranslate"><span class="pre">get_coding_git()</span></code>. Its tool
+factory injects the final bound <code class="docutils literal notranslate"><span class="pre">Filesystem</span></code> and VCS/forge services rather than
+capturing early defaults. Resolve tools with <code class="docutils literal notranslate"><span class="pre">injector.inject(ToolRegistry)</span></code>;
+<code class="docutils literal notranslate"><span class="pre">get_tools()</span></code> declares a binding and may return a class.</p>
+<p>GitHub job-log download is a separate network edge:
+<code class="docutils literal notranslate"><span class="pre">get_github_log_transport()</span></code> binds <code class="docutils literal notranslate"><span class="pre">GitHubLogTransport</span></code> (default:
+<code class="docutils literal notranslate"><span class="pre">UrllibGitHubLogTransport</span></code>). The installed generic <code class="docutils literal notranslate"><span class="pre">AsyncHttpClient</span></code> cannot
+express no-redirect requests, so <strong>hosts restricting network access must bind
+both transports</strong>. Both log-download legs use the bound log transport. Reads
+are bounded, redirects are explicit, and signed-URL requests never inherit the
+API authorization header. An absent log transport fails visibly.</p>
+<p>Registry discovery propagates invalid configuration. Use an explicit
+<code class="docutils literal notranslate"><span class="pre">default_graph_templates()</span></code> catalog when intentionally requesting defaults;
+configuration errors no longer select it implicitly.</p>
+<p>See <a class="reference internal" href="../reference/runtime-ownership.html"><span class="std std-doc">Runtime ownership contracts</span></a> for the
+acceptance stories and regression matrices.</p>
+</section>
 </section>
 </section>
 

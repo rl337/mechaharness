@@ -96,6 +96,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../reference/job-lanes.html">Job lanes and JobLaneBroker</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../reference/judge.html">Judge (<code class="docutils literal notranslate"><span class="pre">judge()</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../reference/node-components.html">Node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/runtime-ownership.html">Runtime ownership contracts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../reference/stepped-graph-execution.html">Stepped graph execution</a></li>
 </ul>
 <ul class="current">
@@ -298,6 +299,15 @@ reader and policy inputs and keep callback state isolated between members.
 hosts MUST NOT interpret its result as durable checkpoint validation or an
 authorization grant. See <code class="docutils literal notranslate"><span class="pre">mechaharness.decision_memory</span></code> and the
 <a class="reference internal" href="../api/research_helpers.html"><span class="std std-doc">research helper contracts</span></a>.</p>
+</section>
+<section id="host-10-runtime-collaborators-remain-authoritative">
+<h3>HOST-10: Runtime collaborators remain authoritative<a class="headerlink" href="#host-10-runtime-collaborators-remain-authoritative" title="Link to this heading"></a></h3>
+<p>CLI and recipe adapters MUST preserve supplied access controllers, capability
+envelopes, filesystem, accounting and observation services. A graph continuation
+MUST preserve its spend ledger; a fresh graph MUST NOT inherit another graph’s
+spending. Command parameters MUST NOT widen host authority. Hosts restricting
+all HTTP MUST bind both <code class="docutils literal notranslate"><span class="pre">AsyncHttpClient</span></code> and the separate no-redirect
+<code class="docutils literal notranslate"><span class="pre">GitHubLogTransport</span></code>. See <a class="reference internal" href="../reference/runtime-ownership.html"><span class="std std-doc">runtime ownership</span></a>.</p>
 </section>
 </section>
 <section id="see-also">

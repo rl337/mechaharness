@@ -93,6 +93,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../reference/job-lanes.html">Job lanes and JobLaneBroker</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../reference/judge.html">Judge (<code class="docutils literal notranslate"><span class="pre">judge()</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../reference/node-components.html">Node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/runtime-ownership.html">Runtime ownership contracts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../reference/stepped-graph-execution.html">Stepped graph execution</a></li>
 </ul>
 <ul>
@@ -196,10 +197,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyiv.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncHttpClient</span><span class="p">,</span> <span class="n">HttpError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyiv.process</span><span class="w"> </span><span class="kn">import</span> <span class="n">OsEnvironment</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.core.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">InferenceError</span>
@@ -227,6 +230,7 @@
     <span class="n">OpenAIUsage</span><span class="p">,</span>
     <span class="n">decode_tool_arguments</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.reason_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReasonConnectionConfig</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_domain_tool_calls_to_wire</span><span class="p">(</span><span class="n">calls</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ToolCall</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">OpenAIToolCall</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -404,7 +408,10 @@
 <span class="sd">        ... })</span>
 <span class="sd">        &gt;&gt;&gt; settings = Settings(model="demo", base_url="http://example.invalid/v1",</span>
 <span class="sd">        ...                     api_key=None)</span>
-<span class="sd">        &gt;&gt;&gt; strategy = OpenAICompatStrategy(settings, client, timeout=5)</span>
+<span class="sd">        &gt;&gt;&gt; from pyiv.process import MemoryEnvironment</span>
+<span class="sd">        &gt;&gt;&gt; from mechaharness.reason_connection import ReasonConnectionConfig</span>
+<span class="sd">        &gt;&gt;&gt; strategy = OpenAICompatStrategy(settings, client, timeout=5,</span>
+<span class="sd">        ...     connection=ReasonConnectionConfig(settings, MemoryEnvironment()))</span>
 <span class="sd">        &gt;&gt;&gt; request = CompletionRequest(model="demo", messages=[</span>
 <span class="sd">        ...     ChatMessage(role=Role.USER, content="hi")])</span>
 <span class="sd">        &gt;&gt;&gt; response = asyncio.run(strategy.complete(request))</span>
@@ -423,19 +430,18 @@
         <span class="n">request_policy</span><span class="p">:</span> <span class="n">OpenAIRequestPolicy</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="o">*</span><span class="p">,</span>
         <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">connection</span><span class="p">:</span> <span class="n">ReasonConnectionConfig</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">base_url</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">base_url</span> <span class="ow">or</span> <span class="s2">"https://api.openai.com/v1"</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">api_key</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">api_key</span>
+        <span class="c1"># Compatibility composition boundary for callers constructing an adapter</span>
+        <span class="c1"># directly. Config-created adapters always receive the bound connection.</span>
+        <span class="k">if</span> <span class="n">connection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">connection</span> <span class="o">=</span> <span class="n">ReasonConnectionConfig</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">OsEnvironment</span><span class="p">(),</span> <span class="n">timeout_seconds</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">base_url</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">base_url</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">api_key</span> <span class="o">=</span> <span class="n">connection</span><span class="o">.</span><span class="n">api_key</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">default_model</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">model</span>
-        <span class="c1"># Thinking / local models often exceed 120s; operators set</span>
-        <span class="c1"># MECHA_HTTP_TIMEOUT_SECONDS (e.g. 300) on the MCP env block.</span>
-        <span class="k">if</span> <span class="n">timeout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">timeout</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-
-            <span class="n">raw</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"MECHA_HTTP_TIMEOUT_SECONDS"</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span> <span class="k">if</span> <span class="n">raw</span> <span class="k">else</span> <span class="mf">120.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">timeout</span><span class="p">)</span> <span class="k">if</span> <span class="n">timeout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">connection</span><span class="o">.</span><span class="n">timeout_seconds</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"HTTP timeout must be positive and finite"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">request_policy</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">request_policy</span> <span class="k">if</span> <span class="n">request_policy</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">OpenAIRequestPolicy</span><span class="p">()</span>
         <span class="p">)</span>

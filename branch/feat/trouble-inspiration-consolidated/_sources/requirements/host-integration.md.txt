@@ -97,6 +97,16 @@ hosts MUST NOT interpret its result as durable checkpoint validation or an
 authorization grant. See `mechaharness.decision_memory` and the
 [research helper contracts](../api/research_helpers.rst).
 
+### HOST-10: Runtime collaborators remain authoritative
+
+CLI and recipe adapters MUST preserve supplied access controllers, capability
+envelopes, filesystem, accounting and observation services. A graph continuation
+MUST preserve its spend ledger; a fresh graph MUST NOT inherit another graph's
+spending. Command parameters MUST NOT widen host authority. Hosts restricting
+all HTTP MUST bind both `AsyncHttpClient` and the separate no-redirect
+`GitHubLogTransport`. See [runtime ownership](../reference/runtime-ownership.md).
+
+
 ## See also
 
 - [Agent skills for your project](../guides/agent-skills.md)

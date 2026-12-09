@@ -389,3 +389,54 @@ verb receive the same bound policy.
 instance. Independent default injectors have independent denial memory. Passing
 an explicit instance intentionally shares the lifetime selected by the host.
 The Config object no longer caches a mutable denial store.
+
+### CLI runtime ownership
+
+`CliInstrumentor` is a composition facade. Supply `filesystem=`,
+`cost_accountant=`, `access_control=`, `capability_envelope=` and `event_log=`
+when the host owns those services. Defaults are resolved once through Config.
+Its `create_tool_harness()` and `create_graph_executor()` factories preserve the
+supplied collaborators. CLI verbs use the typed `filesystem`, `cost_accountant`,
+`completer`, `datetime_service` and `event_log` properties.
+
+A `graph_walk` session keeps one `Budget` across start/step/continue/until.
+Starting an independent graph creates a fresh ledger. Command grants cannot
+expand the host's access policy or replace its envelope. Put permissions on the
+host configuration, and use command grants only to constrain the graph envelope.
+
+Override `get_context_compaction_strategy()` to bind a
+`ContextCompactionStrategy` class or instance. Both `context_compaction_staged`
+and `context_decision_memory` resolve that binding. Direct Python callers may
+still pass a strategy explicitly.
+
+### Reason connection and GitHub log transport
+
+`get_reason_connection()` binds `ReasonConnectionConfig`. It receives `Settings`
+and the injected `Environment`; it owns the `OPENAI_API_KEY` fallback and
+`MECHA_HTTP_TIMEOUT_SECONDS`. Explicit Settings credentials win. An explicit
+adapter `timeout=` wins over the connection timeout; nonpositive or nonfinite
+values fail. Config supplies the connection to `OpenAICompatStrategy` automatically.
+Legacy direct construction remains supported as an explicit composition boundary
+using process defaults; pass `connection=` to control that direct path. Backend selection remains
+a bootstrap Settings operation, distinct from runtime connection resolution.
+
+`ProjectCodingConfig` honors the class or instance returned by
+`get_github_connection()`, `get_github_client()` and `get_coding_git()`. Its tool
+factory injects the final bound `Filesystem` and VCS/forge services rather than
+capturing early defaults. Resolve tools with `injector.inject(ToolRegistry)`;
+`get_tools()` declares a binding and may return a class.
+
+GitHub job-log download is a separate network edge:
+`get_github_log_transport()` binds `GitHubLogTransport` (default:
+`UrllibGitHubLogTransport`). The installed generic `AsyncHttpClient` cannot
+express no-redirect requests, so **hosts restricting network access must bind
+both transports**. Both log-download legs use the bound log transport. Reads
+are bounded, redirects are explicit, and signed-URL requests never inherit the
+API authorization header. An absent log transport fails visibly.
+
+Registry discovery propagates invalid configuration. Use an explicit
+`default_graph_templates()` catalog when intentionally requesting defaults;
+configuration errors no longer select it implicitly.
+
+See [Runtime ownership contracts](../reference/runtime-ownership.md) for the
+acceptance stories and regression matrices.

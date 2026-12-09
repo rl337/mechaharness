@@ -96,6 +96,7 @@
 <li class="toctree-l1"><a class="reference internal" href="job-lanes.html">Job lanes and JobLaneBroker</a></li>
 <li class="toctree-l1"><a class="reference internal" href="judge.html">Judge (<code class="docutils literal notranslate"><span class="pre">judge()</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="node-components.html">Node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-ownership.html">Runtime ownership contracts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stepped-graph-execution.html">Stepped graph execution</a></li>
 </ul>
 <ul>
@@ -280,6 +281,31 @@ no-op defaults.</p>
 <li><p><a class="reference internal" href="access.html"><span class="std std-doc">Access control</span></a> — grants + recipe-run kwargs</p></li>
 <li><p><a class="reference internal" href="../requirements/host-integration.html"><span class="std std-doc">Host integration</span></a> — HOST-08</p></li>
 </ul>
+</section>
+<section id="component-metered-runners">
+<h2>Component-metered runners<a class="headerlink" href="#component-metered-runners" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">NodeOutcome.cost_units</span></code> is the actual cost of one runner attempt.
+<code class="docutils literal notranslate"><span class="pre">precharged_cost_units=None</span></code> preserves executor charging for legacy runners.
+A numeric value (including zero) declares how much of that attempt’s cost was
+already debited to its shared graph <code class="docutils literal notranslate"><span class="pre">Budget</span></code>; the executor charges only the
+remainder. Both amounts must be finite and nonnegative, and the precharged
+amount cannot exceed the total. The marker is a trusted-runner contract, not
+proof that an arbitrary caller really made the debit.</p>
+<p>The conversational CLI adapter checks admission before every inference/tool,
+records incurred costs before later conversion can fail, and settles recorded
+tool costs in <code class="docutils literal notranslate"><span class="pre">finally</span></code>. Its invocation-local callbacks share the graph ledger;
+actual component costs remain in cost events and <code class="docutils literal notranslate"><span class="pre">component_cost_units</span></code> on the
+controller outcome. No-op rejected escalation carries zero cost. Cancelled
+runner outcomes are terminal during soft-budget wind-down, so it does not
+masquerade as completed work. A cancelled outcome without a soft stop is rejected
+as a non-success. Unadmitted loop components remain blocked in the child graph.
+Soft exhaustion is terminal; a newly permitted retry must be started explicitly,
+not interpreted as completion of those blocked components.</p>
+<p>Budget admission stops later work after a limit is reached. A call whose actual
+cost is unknown in advance may overshoot a positive remaining balance; this
+contract does not introduce a reservation system.</p>
+<p>Owning story: <code class="docutils literal notranslate"><span class="pre">fangore_host_metered_recipe_budget</span></code>. Regression matrices:
+<code class="docutils literal notranslate"><span class="pre">tests/fixtures/graph_budget_charging/</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/fixtures/runtime_ownership/</span></code>.</p>
 </section>
 </section>
 

@@ -93,6 +93,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../reference/job-lanes.html">Job lanes and JobLaneBroker</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../reference/judge.html">Judge (<code class="docutils literal notranslate"><span class="pre">judge()</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../reference/node-components.html">Node components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/runtime-ownership.html">Runtime ownership contracts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../reference/stepped-graph-execution.html">Stepped graph execution</a></li>
 </ul>
 <ul>
@@ -205,7 +206,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -242,6 +242,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.cli_recipe_adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">CliRecipeAdapter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.cli_verb</span><span class="w"> </span><span class="kn">import</span> <span class="n">CliProbe</span><span class="p">,</span> <span class="n">CliVerb</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.context_compaction</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContextCompactionStrategy</span><span class="p">,</span> <span class="n">DefaultStagedCompaction</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.context_provider</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContextProviderRegistry</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.core.access</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">AccessControl</span><span class="p">,</span>
@@ -307,6 +308,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.linkage_resolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultLinkageResolver</span><span class="p">,</span> <span class="n">LinkageResolver</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.operation_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">OperationRegistry</span><span class="p">,</span> <span class="n">default_operations</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.rag</span><span class="w"> </span><span class="kn">import</span> <span class="n">RagRetriever</span><span class="p">,</span> <span class="n">UnboundRagRetriever</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.reason_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReasonConnectionConfig</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.recipe_lifecycle.evolution_campaign_hooks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">EvolutionCampaignHooks</span><span class="p">,</span>
     <span class="n">NoopEvolutionCampaignHooks</span><span class="p">,</span>
@@ -319,12 +321,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.tools.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolRegistry</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mechaharness.verification_policy</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultVerificationPolicy</span><span class="p">,</span> <span class="n">VerificationPolicy</span>
 
-<span class="n">CompleterBinding</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">[</span>
-    <span class="n">Named</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="n">Completer</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Completer</span><span class="p">]]</span>
-<span class="p">]</span>
-<span class="n">JudgeBinding</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">[</span>
-    <span class="n">Named</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="n">JudgeProvider</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">JudgeProvider</span><span class="p">]]</span>
-<span class="p">]</span>
+<span class="n">CompleterBinding</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Named</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="n">Completer</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Completer</span><span class="p">]]]</span>
+<span class="n">JudgeBinding</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Named</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="n">JudgeProvider</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">JudgeProvider</span><span class="p">]]]</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_BoundInjectorProvider</span><span class="p">:</span>
@@ -390,6 +388,7 @@
         <span class="p">)</span>
     <span class="k">return</span> <span class="n">items</span>
 
+
 <span class="n">_INFERENCE_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"openai"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"base_url"</span><span class="p">:</span> <span class="s2">"https://api.openai.com/v1"</span><span class="p">},</span>
     <span class="s2">"openai_compat"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"base_url"</span><span class="p">:</span> <span class="s2">"https://api.openai.com/v1"</span><span class="p">},</span>
@@ -406,7 +405,12 @@
 
 <div class="viewcode-block" id="apply_backend_defaults">
 <a class="viewcode-back" href="../../api/di.html#mechaharness.di.apply_backend_defaults">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">apply_backend_defaults</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Settings</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_backend_defaults</span><span class="p">(</span>
+    <span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">environment</span><span class="p">:</span> <span class="n">Environment</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">credential_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Settings</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Fill ``base_url`` / ``api_key`` from the named backend when unset.</span>
 
 <span class="sd">    When ``api_key`` is still unset after backend defaults, fall back to the</span>
@@ -419,8 +423,9 @@
     <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">api_key</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"api_key"</span> <span class="ow">in</span> <span class="n">defaults</span><span class="p">:</span>
         <span class="n">updates</span><span class="p">[</span><span class="s2">"api_key"</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaults</span><span class="p">[</span><span class="s2">"api_key"</span><span class="p">]</span>
     <span class="n">resolved</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="n">updates</span><span class="p">)</span> <span class="k">if</span> <span class="n">updates</span> <span class="k">else</span> <span class="n">settings</span>
-    <span class="k">if</span> <span class="n">resolved</span><span class="o">.</span><span class="n">api_key</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">openai_key</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">credential_fallback</span> <span class="ow">and</span> <span class="n">resolved</span><span class="o">.</span><span class="n">api_key</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">environment</span> <span class="k">if</span> <span class="n">environment</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">OsEnvironment</span><span class="p">()</span>
+        <span class="n">openai_key</span> <span class="o">=</span> <span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">openai_key</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">resolved</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"api_key"</span><span class="p">:</span> <span class="n">openai_key</span><span class="p">})</span>
     <span class="k">return</span> <span class="n">resolved</span></div>
@@ -598,16 +603,15 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">LoggerFactory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_logger_factory</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">AsyncHttpClient</span><span class="p">,</span> <span class="n">AsyncUrllibHttpClient</span><span class="p">,</span> <span class="n">singleton</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">OpenAIRequestPolicy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_openai_request_policy</span><span class="p">())</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">ContextCompactionStrategy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_context_compaction_strategy</span><span class="p">())</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="n">Settings</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_settings</span><span class="p">())</span>
+        <span class="n">_expose_ctor_type_hints</span><span class="p">(</span><span class="n">ReasonConnectionConfig</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">ReasonConnectionConfig</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_reason_connection</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="n">HarnessConfig</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_harness_config</span><span class="p">())</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="n">ToolRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tools</span><span class="p">())</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">InferenceEnvironment</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_inference_environment</span><span class="p">()</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">GraphNodeRunnerRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_node_runner_registry</span><span class="p">()</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">ToolRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tools</span><span class="p">())</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">InferenceEnvironment</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_inference_environment</span><span class="p">())</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">GraphNodeRunnerRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_node_runner_registry</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">GraphFailurePolicy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_graph_failure_policy</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">GraphEscalation</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_graph_escalation</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">OperationRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_operation_registry</span><span class="p">())</span>
@@ -616,21 +620,13 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">DelegationPolicy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_delegation_policy</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">AdvisorPolicy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_advisor_policy</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">Advisor</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_advisor</span><span class="p">())</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">ContextProviderRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_context_provider_registry</span><span class="p">()</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">ContextProviderRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_context_provider_registry</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="n">CapabilityEnvelope</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_capability_envelope</span><span class="p">())</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">LifecycleExtensionRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_lifecycle_extension_registry</span><span class="p">()</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">LifecycleExtensionRegistry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_lifecycle_extension_registry</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">RagRetriever</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_rag_retriever</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">CrashProbe</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_crash_probe</span><span class="p">())</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">RecipePromotionPolicy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_recipe_promotion_policy</span><span class="p">()</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">EvolutionCampaignHooks</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_evolution_campaign_hooks</span><span class="p">()</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">RecipePromotionPolicy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_recipe_promotion_policy</span><span class="p">())</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">EvolutionCampaignHooks</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_evolution_campaign_hooks</span><span class="p">())</span>
         <span class="n">denial_binding</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_denial_store</span><span class="p">()</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">denial_binding</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">denial_binding</span><span class="p">,</span> <span class="n">denial_binding</span><span class="p">)</span>
@@ -642,9 +638,7 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">denial_binding</span><span class="p">),</span> <span class="n">denial_binding</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="n">DenialStore</span><span class="p">,</span> <span class="n">denial_binding</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">ToolResultFreshnessPolicy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tool_result_freshness_policy</span><span class="p">()</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">ToolResultFreshnessPolicy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tool_result_freshness_policy</span><span class="p">())</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">make_event_log</span><span class="p">(</span><span class="n">injector</span><span class="p">:</span> <span class="n">Injector</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EventLog</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">FanoutEventLog</span><span class="p">(</span>
@@ -652,9 +646,7 @@
                 <span class="n">LoggingEventLog</span><span class="p">(</span><span class="n">logger_factory</span><span class="o">=</span><span class="n">injector</span><span class="o">.</span><span class="n">inject</span><span class="p">(</span><span class="n">LoggerFactory</span><span class="p">)),</span>
             <span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_override_or_factory</span><span class="p">(</span>
-            <span class="n">EventLog</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_event_log</span><span class="p">(),</span> <span class="n">make_event_log</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_override_or_factory</span><span class="p">(</span><span class="n">EventLog</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_event_log</span><span class="p">(),</span> <span class="n">make_event_log</span><span class="p">)</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">make_access_control</span><span class="p">(</span><span class="n">injector</span><span class="p">:</span> <span class="n">Injector</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AccessControl</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">InMemoryAccessControl</span><span class="p">(</span>
@@ -812,9 +804,7 @@
         <span class="p">)</span>
         <span class="n">default_judge_named</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
             <span class="n">named</span>
-            <span class="k">for</span> <span class="n">named</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">_normalize_named_bindings</span><span class="p">(</span>
-                <span class="n">judge_bindings</span><span class="p">,</span> <span class="n">hook</span><span class="o">=</span><span class="s2">"judge_bindings"</span>
-            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">named</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">_normalize_named_bindings</span><span class="p">(</span><span class="n">judge_bindings</span><span class="p">,</span> <span class="n">hook</span><span class="o">=</span><span class="s2">"judge_bindings"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">named</span><span class="o">.</span><span class="n">default</span>
         <span class="p">)</span>
 
@@ -830,9 +820,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">AbstractHarness</span><span class="p">,</span> <span class="n">harness_cls</span><span class="p">,</span> <span class="n">singleton</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">GraphExecutor</span><span class="p">,</span> <span class="n">graph_executor_cls</span><span class="p">,</span> <span class="n">singleton</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">GeneratorControllerAuth</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_generator_controller_auth</span><span class="p">()</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">GeneratorControllerAuth</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_generator_controller_auth</span><span class="p">())</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">make_generator_run_store</span><span class="p">(</span><span class="n">injector</span><span class="p">:</span> <span class="n">Injector</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GeneratorRunStore</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">InMemoryGeneratorRunStore</span><span class="p">()</span>
@@ -843,9 +831,7 @@
             <span class="n">make_generator_run_store</span><span class="p">,</span>
         <span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span>
-            <span class="n">GeneratorLocalWork</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_generator_local_work</span><span class="p">()</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_register_binding</span><span class="p">(</span><span class="n">GeneratorLocalWork</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_generator_local_work</span><span class="p">())</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">make_durable_graph_generator</span><span class="p">(</span><span class="n">injector</span><span class="p">:</span> <span class="n">Injector</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DurableGraphGenerator</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">DurableGraphGenerator</span><span class="p">(</span>
@@ -1044,7 +1030,7 @@
 
 <div class="viewcode-block" id="MechaHarnessConfig.get_tools">
 <a class="viewcode-back" href="../../api/di.html#mechaharness.di.MechaHarnessConfig.get_tools">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_tools</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ToolRegistry</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_tools</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ToolRegistry</span> <span class="o">|</span> <span class="nb">type</span><span class="p">[</span><span class="n">ToolRegistry</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Tools available to the harness (default: empty registry)."""</span>
         <span class="k">return</span> <span class="n">ToolRegistry</span><span class="p">()</span></div>
 
@@ -1184,6 +1170,20 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">get_evolution_campaign_hooks</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EvolutionCampaignHooks</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Host-owned evolution campaign seams (default: no-op)."""</span>
         <span class="k">return</span> <span class="n">NoopEvolutionCampaignHooks</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="MechaHarnessConfig.get_reason_connection">
+<a class="viewcode-back" href="../../api/di.html#mechaharness.di.MechaHarnessConfig.get_reason_connection">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_reason_connection</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReasonConnectionConfig</span> <span class="o">|</span> <span class="nb">type</span><span class="p">[</span><span class="n">ReasonConnectionConfig</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">ReasonConnectionConfig</span></div>
+
+
+<div class="viewcode-block" id="MechaHarnessConfig.get_context_compaction_strategy">
+<a class="viewcode-back" href="../../api/di.html#mechaharness.di.MechaHarnessConfig.get_context_compaction_strategy">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_context_compaction_strategy</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ContextCompactionStrategy</span> <span class="o">|</span> <span class="nb">type</span><span class="p">[</span><span class="n">ContextCompactionStrategy</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">DefaultStagedCompaction</span></div>
 
 
 <div class="viewcode-block" id="MechaHarnessConfig.get_openai_request_policy">
@@ -1392,14 +1392,15 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">get_settings</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Settings</span><span class="p">:</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolved_settings</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_resolved_settings</span> <span class="o">=</span> <span class="n">apply_backend_defaults</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_provided_settings</span> <span class="ow">or</span> <span class="n">Settings</span><span class="p">()</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_provided_settings</span> <span class="ow">or</span> <span class="n">Settings</span><span class="p">(),</span>
+                <span class="n">credential_fallback</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolved_settings</span></div>
 
 
 <div class="viewcode-block" id="SettingsConfig.get_tools">
 <a class="viewcode-back" href="../../api/di.html#mechaharness.di.SettingsConfig.get_tools">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_tools</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ToolRegistry</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_tools</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ToolRegistry</span> <span class="o">|</span> <span class="nb">type</span><span class="p">[</span><span class="n">ToolRegistry</span><span class="p">]:</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_provided_tools</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_provided_tools</span>
         <span class="k">return</span> <span class="n">_demo_tools</span><span class="p">()</span></div>
