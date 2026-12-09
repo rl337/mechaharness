@@ -114,14 +114,15 @@ def _wire_usage_to_domain(usage: OpenAIUsage | None) -> Usage:
         return Usage()
     cached: int | None = None
     details = getattr(usage, "prompt_tokens_details", None)
+    cached_raw = getattr(usage, "cached_tokens", None)
     if isinstance(details, dict) and details.get("cached_tokens") is not None:
         try:
             cached = int(details["cached_tokens"])
         except (TypeError, ValueError):
             cached = None
-    elif getattr(usage, "cached_tokens", None) is not None:
+    elif cached_raw is not None:
         try:
-            cached = int(usage.cached_tokens)  # type: ignore[arg-type]
+            cached = int(cached_raw)
         except (TypeError, ValueError):
             cached = None
     else:

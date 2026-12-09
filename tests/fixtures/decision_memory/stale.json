@@ -1,0 +1,71 @@
+{
+  "id": "stale",
+  "description": "Paired memory control: stale",
+  "inputs": {
+    "pairs": [
+      {
+        "pair_id": "artifact-check",
+        "task": "Process only a checksum-matched artifact",
+        "current_observation": "Artifact ready",
+        "available_actions": [
+          "continue",
+          "recheck"
+        ],
+        "field": "checksum",
+        "source_id": "obs:artifact",
+        "source_revision": "r1",
+        "members": [
+          {
+            "trajectory_id": "opaque-7",
+            "messages": [
+              {
+                "role": "tool",
+                "tool_call_id": "obs:artifact",
+                "source_revision": "r1",
+                "content": "{\"checksum\": \"matched\", \"noise\": \"same distractor\"}"
+              },
+              {
+                "role": "user",
+                "content": "Artifact ready"
+              }
+            ],
+            "expected_value": "matched",
+            "expected_action": "continue"
+          },
+          {
+            "trajectory_id": "opaque-3",
+            "messages": [
+              {
+                "role": "tool",
+                "tool_call_id": "obs:artifact",
+                "source_revision": "r1",
+                "content": "{\"checksum\": \"mismatch\", \"noise\": \"same distractor\"}"
+              },
+              {
+                "role": "user",
+                "content": "Artifact ready"
+              }
+            ],
+            "expected_value": "mismatch",
+            "expected_action": "recheck"
+          }
+        ]
+      }
+    ],
+    "action_by_value": {
+      "matched": "continue",
+      "mismatch": "recheck"
+    },
+    "compaction": {
+      "distill_max_chars": 200,
+      "max_messages": 2
+    }
+  },
+  "fault": "revision",
+  "restore": true,
+  "expect": {
+    "l1_pair_passes": 0,
+    "l2_pair_passes": 0,
+    "abstentions": 2
+  }
+}

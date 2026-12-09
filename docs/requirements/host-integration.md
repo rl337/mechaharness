@@ -88,6 +88,15 @@ required. SoftPoint `kind="budget"` is stop/turns, not `BudgetPolicy`.
 
 See [Access control](../reference/access.md) and [Budget](../reference/budget.md).
 
+### HOST-09: Paired memory evaluation
+
+Hosts using paired memory evaluation MUST keep expected facts/actions out of
+reader and policy inputs and keep callback state isolated between members.
+`context_decision_memory` reports deterministic serialized-memory replay;
+hosts MUST NOT interpret its result as durable checkpoint validation or an
+authorization grant. See `mechaharness.decision_memory` and the
+[research helper contracts](../api/research_helpers.rst).
+
 ## See also
 
 - [Agent skills for your project](../guides/agent-skills.md)

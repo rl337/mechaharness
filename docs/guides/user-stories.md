@@ -144,9 +144,9 @@ Stories: `fangore_change_verification_host`, `fangore_change_verification_shape`
 
 ### `fangore_context_memory` — Context layers, compaction, and derived memory
 
-Persona **fangore**; execution `parallel`; 9 stage(s).
+Persona **fangore**; execution `parallel`; 12 stage(s).
 
-Stories: `fangore_context_compiler_deficit`, `fangore_context_observation_chain`, `fangore_ctx_attr_evidence_survival`, `fangore_ctx_attr_schema_compaction`, `fangore_ctx_attr_structured_tool_delivery`, `fangore_derived_memory`, `fangore_insp_context_compaction`, `fangore_insp_context_layers`, `fangore_insp_context_provider`
+Stories: `fangore_context_compiler_deficit`, `fangore_context_observation_chain`, `fangore_ctx_attr_evidence_survival`, `fangore_ctx_attr_schema_compaction`, `fangore_ctx_attr_structured_tool_delivery`, `fangore_ctx_decision_memory_always_continue`, `fangore_ctx_decision_memory_dropped`, `fangore_ctx_decision_memory_preserved`, `fangore_derived_memory`, `fangore_insp_context_compaction`, `fangore_insp_context_layers`, `fangore_insp_context_provider`
 
 ### `fangore_contract_extraction` — ChangeContract extraction and gastronomic product tiling
 
@@ -1496,6 +1496,54 @@ Harness `user_story` drives `context_structured_tool_delivery` with a synthetic 
 
 1. [Trouble TR-20261029-CONTEXT-ATTRITION](https://rl337.org/trouble/posts/2115618251023536321.html) — Context attrition across inference boundaries
 2. [Context Is a Pipeline, Not a Window (arXiv:2610.36114)](https://arxiv.org/abs/2610.36114) — Structured tool-result truncation evidence
+
+### `fangore_ctx_decision_memory_always_continue` — Reject a constant action as evidence of memory use
+
+Fangore starts the CLI host with family pass_through and backend mock. Fangore freezes a flawed rubric that always proposes continue. Both facts are correctly recovered, but only one action is correct. He requires one individual decision success and zero paired successes, exposing L1-pass/L2-fail.
+
+#### Implementation
+
+context_decision_memory in mechaharness.context_surface calls mechaharness.decision_memory.evaluate_decision_memory with DefaultStagedCompaction. Consumer inputs exclude gold labels; scoring verifies source ID, revision, value, and independent action. Replay is side-effect-free and tests JSON transport, not durable graph recovery.
+
+#### Validation
+
+Canonical user_story CLI walk with hard per-variant and paired L1/L2 expectations. tests/test_decision_memory.py and tests/fixtures/decision_memory cover corruption, stale/foreign sources, abstention, errors, reversed order and restore-and-rerun.
+
+#### Footnotes
+
+1. [DC-Bench decision-critical paired acceptance](https://arxiv.org/abs/2612.01503v1) — TR-20261208; deterministic fixture results, no benchmark or model claim.
+
+### `fangore_ctx_decision_memory_dropped` — Expose decision failure when compaction drops the earlier fact
+
+Fangore starts the CLI host with family pass_through and backend mock. Fangore reduces the retained history to the current observation. The source fact disappears; reader and policy abstain. He checks zero paired passes and a passing full-history baseline so memory loss cannot masquerade as correct recall.
+
+#### Implementation
+
+context_decision_memory in mechaharness.context_surface calls mechaharness.decision_memory.evaluate_decision_memory with DefaultStagedCompaction. Consumer inputs exclude gold labels; scoring verifies source ID, revision, value, and independent action. Replay is side-effect-free and tests JSON transport, not durable graph recovery.
+
+#### Validation
+
+Canonical user_story CLI walk with hard per-variant and paired L1/L2 expectations. tests/test_decision_memory.py and tests/fixtures/decision_memory cover corruption, stale/foreign sources, abstention, errors, reversed order and restore-and-rerun.
+
+#### Footnotes
+
+1. [DC-Bench decision-critical paired acceptance](https://arxiv.org/abs/2612.01503v1) — TR-20261208; deterministic fixture results, no benchmark or model claim.
+
+### `fangore_ctx_decision_memory_preserved` — Recover a critical fact and change the next action
+
+Fangore starts the CLI host with family pass_through and backend mock. Fangore compacts two isolated histories with identical tasks and observations but opposite earlier checksum facts. After a JSON transfer and reload, an independent reader recovers each source-bound value and the policy proposes continue or recheck from memory alone. He compares both with a full-history baseline; both variants must pass.
+
+#### Implementation
+
+context_decision_memory in mechaharness.context_surface calls mechaharness.decision_memory.evaluate_decision_memory with DefaultStagedCompaction. Consumer inputs exclude gold labels; scoring verifies source ID, revision, value, and independent action. Replay is side-effect-free and tests JSON transport, not durable graph recovery.
+
+#### Validation
+
+Canonical user_story CLI walk with hard per-variant and paired L1/L2 expectations. tests/test_decision_memory.py and tests/fixtures/decision_memory cover corruption, stale/foreign sources, abstention, errors, reversed order and restore-and-rerun.
+
+#### Footnotes
+
+1. [DC-Bench decision-critical paired acceptance](https://arxiv.org/abs/2612.01503v1) — TR-20261208; deterministic fixture results, no benchmark or model claim.
 
 ### `fangore_decision_plane_model_policy` — Bind a decision model flavor without baking size into the recipe
 

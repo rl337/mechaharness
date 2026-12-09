@@ -24,6 +24,7 @@ from mechaharness.context_experiments import (
 )
 from mechaharness.context_layers import GraphSharedState, project_node_context
 from mechaharness.context_provider import StaticContextProvider
+from mechaharness.decision_memory import DecisionMemoryParams, evaluate_decision_memory
 from mechaharness.instruction_component import InstructionCatalog, InstructionComponent
 from mechaharness.request_prefix import classify_prefix_change, prefix_snapshot
 from mechaharness.requirement_manifest import verify_requirement_manifest
@@ -386,6 +387,9 @@ def run_requirement_manifest_verify(inputs: dict[str, Any]) -> dict[str, Any]:
 
 
 CONTEXT_MANAGEMENT_HANDLERS: dict[str, Any] = {
+    "context_decision_memory": lambda inputs: evaluate_decision_memory(
+        DecisionMemoryParams.model_validate(inputs)
+    ),
     "context_compiler_deficit": run_context_compiler_deficit,
     "context_observation_chain": run_context_observation_chain,
     "derived_memory": run_derived_memory,
@@ -409,6 +413,7 @@ CONTEXT_MANAGEMENT_HANDLERS: dict[str, Any] = {
 __all__ = ["CONTEXT_MANAGEMENT_HANDLERS", "ContextManagementParams"]
 
 CONTEXT_PARAMETER_MODELS: dict[str, type[BaseModel]] = {
+    "context_decision_memory": DecisionMemoryParams,
     "repo_topology": RepoTopologyParams,
     "context_observation_chain": ObservationChainParams,
     "derived_memory": DerivedMemoryParams,

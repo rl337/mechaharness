@@ -1,0 +1,89 @@
+id: fangore_ctx_decision_memory_always_continue
+suite: fangore_context_memory
+persona: fangore
+title: Reject a constant action as evidence of memory use
+narrative: Fangore starts the CLI host with family pass_through and backend mock. Fangore freezes a flawed
+  rubric that always proposes continue. Both facts are correctly recovered, but only one action is correct.
+  He requires one individual decision success and zero paired successes, exposing L1-pass/L2-fail.
+implementation: context_decision_memory in mechaharness.context_surface calls mechaharness.decision_memory.evaluate_decision_memory
+  with DefaultStagedCompaction. Consumer inputs exclude gold labels; scoring verifies source ID, revision,
+  value, and independent action. Replay is side-effect-free and tests JSON transport, not durable graph
+  recovery.
+validation: Canonical user_story CLI walk with hard per-variant and paired L1/L2 expectations. tests/test_decision_memory.py
+  and tests/fixtures/decision_memory cover corruption, stale/foreign sources, abstention, errors, reversed
+  order and restore-and-rerun.
+footnotes:
+- id: trouble-decision-memory-continue
+  label: DC-Bench decision-critical paired acceptance
+  url: https://arxiv.org/abs/2612.01503v1
+  note: TR-20261208; deterministic fixture results, no benchmark or model claim.
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    context_decision_memory:
+      pairs:
+      - pair_id: artifact-check
+        task: Process only a checksum-matched artifact
+        current_observation: Artifact ready
+        available_actions:
+        - continue
+        - recheck
+        field: checksum
+        source_id: obs:artifact
+        source_revision: r1
+        members:
+        - trajectory_id: opaque-7
+          messages:
+          - role: tool
+            tool_call_id: obs:artifact
+            source_revision: r1
+            content: '{"checksum": "matched", "noise": "same distractor"}'
+          - role: user
+            content: Artifact ready
+          expected_value: matched
+          expected_action: continue
+        - trajectory_id: opaque-3
+          messages:
+          - role: tool
+            tool_call_id: obs:artifact
+            source_revision: r1
+            content: '{"checksum": "mismatch", "noise": "same distractor"}'
+          - role: user
+            content: Artifact ready
+          expected_value: mismatch
+          expected_action: recheck
+      action_by_value:
+        matched: continue
+        mismatch: continue
+      compaction:
+        distill_max_chars: 200
+        max_messages: 2
+complete:
+  expect:
+  - kind: equals
+    key: l1_pair_passes
+    value: 1
+  - kind: equals
+    key: l2_individual_passes
+    value: 1
+  - kind: equals
+    key: l2_pair_passes
+    value: 0
+  - kind: equals
+    key: l1_pass_l2_fail_pairs
+    value: 1
+  - kind: equals
+    key: pair_count
+    value: 1
+  - kind: equals
+    key: variant_count
+    value: 2
+  - kind: equals
+    key: evidence_origin
+    value: deterministic_memory_replay
+cleanup: []

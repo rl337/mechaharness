@@ -31,6 +31,13 @@ from mechaharness.host_apis import (
 Leaf modules remain valid; prefer `host_apis` when discovering the surface.
 Do not grow imports from root `mechaharness` for inspiration-era helpers.
 
+For side-effect-free paired memory evaluation, import `DecisionMemoryParams`
+and `evaluate_decision_memory` from `mechaharness.decision_memory`, or use the
+`context_decision_memory` diagnostic verb. Freeze task/action rubrics, keep gold
+labels out of reader/policy inputs, and report paired L1 (source-bound recall)
+and L2 (action correctness) separately. Keep custom callbacks stateless across
+members. JSON transfer/reload is not durable graph recovery or authority to act.
+
 ## Wire with Config
 
 ```python
