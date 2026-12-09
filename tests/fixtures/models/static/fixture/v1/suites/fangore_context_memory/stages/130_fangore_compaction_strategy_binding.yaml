@@ -1,0 +1,38 @@
+id: fangore_compaction_strategy_binding
+suite: fangore_context_memory
+persona: fangore
+title: Use the Config-bound compaction policy in CLI diagnostics
+narrative: Fangore starts pass_through/mock and overrides ContextCompactionStrategy. He executes the compaction
+  diagnostic and verifies both it and paired decision-memory evaluation receive the exact bound strategy.
+implementation: 'Story-local runtime_dependency_contract binds adversarially distinct doubles through
+  Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig,
+  OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs,
+  cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and
+  recipe_runner. No simulated production tool dispatcher.'
+validation: 'Hard expectations on actual callbacks, provider requests, collaborator identity and event
+  sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py,
+  tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.'
+footnotes: []
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    runtime_dependency_contract:
+      domain: strategy
+      case: ''
+complete:
+  expect:
+  - kind: equals
+    key: same_strategy
+    value: true
+  - kind: equals
+    key: same_memory_strategy
+    value: true
+  - kind: equals
+    key: delivered_content
+    value: injected
+cleanup: []

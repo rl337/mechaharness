@@ -1,0 +1,13 @@
+{
+  "id": "recipe_component_cost",
+  "mode": "recipe",
+  "expect": {
+    "status": "ok",
+    "calls": 1,
+    "requests": 2,
+    "budget_spent": 3.0,
+    "reported_units": 3.0,
+    "priced_units": 3
+  },
+  "description": "Component accounting and host ownership: recipe_component_cost"
+}

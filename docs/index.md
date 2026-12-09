@@ -36,6 +36,7 @@ Python API reference.
 - [Host requirements](./requirements/host-integration.md)
 - [Repository hygiene](./requirements/repository-secrets-hygiene.md)
 - [Inspiration import guide](./reference/inspiration-primitives.md)
+- [Runtime ownership and DI contracts](./reference/runtime-ownership.md)
 - [Trouble research, attribution, and open requirements](./inspiration/trouble.md)
 
 The published site groups every requirement and inspiration note separately

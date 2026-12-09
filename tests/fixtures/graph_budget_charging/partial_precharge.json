@@ -1,0 +1,15 @@
+{
+  "id": "partial_precharge",
+  "description": "Shared graph ledger contract: partial_precharge",
+  "attempts": [
+    {
+      "cost_units": 3,
+      "precharged_cost_units": 1
+    }
+  ],
+  "fallback": 9,
+  "expect": {
+    "spent": 3,
+    "calls": 1
+  }
+}

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from pyiv.files import Filesystem
 from pyiv.injector import Injector
+from pyiv.process import Environment
 from pyiv.time import DateTimeService
 
 from mechaharness.budget import BudgetPolicy
@@ -10,8 +12,9 @@ from mechaharness.capability_envelope import CapabilityEnvelope
 from mechaharness.cli_instrumentor import CliInstrumentor
 from mechaharness.cli_recipe_adapter import CliRecipeAdapter
 from mechaharness.cli_verb import CliProbe, CliVerb
-from mechaharness.core.access import AccessControl, GrantPolicyLike
+from mechaharness.core.access import AccessControl, GrantPolicyLike, GraphEscalate, GraphExecute
 from mechaharness.core.completer import Completer
+from mechaharness.core.events import EventLog
 from mechaharness.di import MechaHarnessConfig, _expose_ctor_type_hints
 from mechaharness.generator_local_work import (
     GeneratorLocalWork,
@@ -23,6 +26,7 @@ from mechaharness.inference.judge import JudgeProvider
 from mechaharness.inference.mock import MockInferenceStrategy
 from mechaharness.job_lane_broker import JobLaneBroker
 from mechaharness.rag import RagRetriever
+from mechaharness.tools.base import ToolRegistry
 from tests.stories.cli_probes.catalog import story_cli_probe_classes
 from tests.stories.cli_probes.clock_verbs import clock_cli_verb_classes
 from tests.stories.cli_probes.coding_handoff import mcp_handoff_verb
@@ -61,6 +65,7 @@ class TestHarnessCliConfig(MechaHarnessConfig):
         completer: Completer,
         datetime_service: DateTimeService,
         *,
+        tools: ToolRegistry | None = None,
         model: str = "cli-default",
         agent_id: str = "cli",
         judge_provider: JudgeProvider | None = None,
@@ -87,6 +92,7 @@ class TestHarnessCliConfig(MechaHarnessConfig):
         self._grants = grants
         self._access_policy = access_policy
         self._capability_envelope = capability_envelope
+        self._provided_tools = tools
         self._budget_policy = budget_policy
         self._job_lane_broker = job_lane_broker
         self._generator_local_work = generator_local_work
@@ -106,12 +112,15 @@ class TestHarnessCliConfig(MechaHarnessConfig):
             return self._rag_retriever
         return super().get_rag_retriever()
 
+    def get_tools(self) -> ToolRegistry | type[ToolRegistry]:
+        return self._provided_tools if self._provided_tools is not None else ToolRegistry
+
     def get_grants(self) -> list[object]:
         if self._grants is not None:
             return list(self._grants)
         if self._access_policy is not None:
             return list(self._access_policy.grants)
-        return super().get_grants()
+        return [GraphExecute, GraphEscalate]
 
     def get_access_policy(self) -> GrantPolicyLike:
         if self._access_policy is not None:
@@ -182,9 +191,11 @@ class TestHarnessCliConfig(MechaHarnessConfig):
         life = self._lifecycle_extensions
         budget = self._budget_policy
         max_tokens = self._max_tokens
-        grants = self.get_grants() if (
-            self._grants is not None or self._access_policy is not None
-        ) else None
+        grants = (
+            self.get_grants()
+            if (self._grants is not None or self._access_policy is not None)
+            else None
+        )
         access_policy = self._access_policy
         _expose_ctor_type_hints(_CliMaps)
 
@@ -197,13 +208,17 @@ class TestHarnessCliConfig(MechaHarnessConfig):
                 verbs=maps.verbs,
                 recipe_adapters=maps.adapters,
                 datetime_service=injector.inject(DateTimeService),
+                event_log=injector.inject(EventLog),
+                tools=injector.inject(ToolRegistry),
                 model=model,
                 agent_id=agent_id,
                 judge_provider=judge,
                 rag_retriever=rag,
                 lifecycle_extensions=life,
                 access_control=injector.inject(AccessControl),
-                capability_envelope=injector.inject(CapabilityEnvelope),
+                capability_envelope=self._capability_envelope,
+                filesystem=injector.inject(Filesystem),
+                environment=injector.inject(Environment),
                 budget_policy=budget,
                 grants=grants,
                 access_policy=access_policy,

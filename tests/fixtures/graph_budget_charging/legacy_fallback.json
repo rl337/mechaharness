@@ -1,0 +1,12 @@
+{
+  "id": "legacy_fallback",
+  "description": "Shared graph ledger contract: legacy_fallback",
+  "attempts": [
+    {}
+  ],
+  "fallback": 9,
+  "expect": {
+    "spent": 9,
+    "calls": 1
+  }
+}

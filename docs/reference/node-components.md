@@ -69,3 +69,10 @@ records (parent + kind + status) for host lighting. Prefer aligning with
 Every Agentic Recipe reference page SHOULD list node components per graph node
 (see `.cursor/skills/agentic-recipes/SKILL.md`). Soft points are `soft_point`
 components of the nodes that expose them.
+
+Recorded child graphs remain visualizable when `GraphNode.subgraph_mode` is
+`observe`. Their `child_graph` component is non-executable and reports the mode
+in its derived detail. Executable embeds retain the default `execute` mode;
+rendering must not turn a recorded trace into new work. Owning story:
+`fangore_host_observed_trace`; unit matrix:
+`tests/fixtures/subgraph_ownership/`.

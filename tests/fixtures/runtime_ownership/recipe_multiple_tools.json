@@ -1,0 +1,13 @@
+{
+  "id": "recipe_multiple_tools",
+  "mode": "recipe",
+  "tool_calls": 2,
+  "expect": {
+    "status": "ok",
+    "calls": 2,
+    "requests": 2,
+    "budget_spent": 4.0,
+    "priced_units": 4
+  },
+  "description": "Component accounting and host ownership: recipe_multiple_tools"
+}

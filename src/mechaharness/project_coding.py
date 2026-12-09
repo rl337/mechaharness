@@ -15,9 +15,10 @@ import os
 import re
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from pyiv.files import Filesystem, RealFilesystem
+from pyiv.process import Environment
 
 from mechaharness.coding_git import (
     CodingGit,
@@ -41,23 +42,23 @@ from mechaharness.core.types import (
     Role,
     ToolCall,
 )
-from mechaharness.di import SettingsConfig, apply_backend_defaults
+from mechaharness.di import SettingsConfig, _expose_ctor_type_hints, apply_backend_defaults
 from mechaharness.generator_local_work import (
     GeneratorLocalWork,
     ProjectCodingLocalWork,
 )
 from mechaharness.github_client import GitHubClient, HttpGitHubClient
 from mechaharness.github_connection import GitHubConnectionConfig
+from mechaharness.github_log_transport import GitHubLogTransport, UrllibGitHubLogTransport
 from mechaharness.graph_templates.catalog import default_graph_template_classes
 from mechaharness.graph_templates.guided_coding import GuidedCodingTemplate
-from mechaharness.harness.base import AbstractHarness
-from mechaharness.harness.tool_loop import ToolLoopHarness
 from mechaharness.inference.base import InferenceStrategy
 from mechaharness.project_coding_tools import (
     WorkspacePaths,
     build_coding_tool_registry,
     resolve_workspace_root,
 )
+from mechaharness.reason_connection import ReasonConnectionConfig
 from mechaharness.tools.base import ToolRegistry
 
 
@@ -88,7 +89,7 @@ def _settings_for_project_coding() -> Settings:
     ):
         # Bare ``openai`` + local base_url usually means openai_local dogfood.
         raw = raw.model_copy(update={"inference_backend": "openai_local"})
-    return apply_backend_defaults(raw)
+    return apply_backend_defaults(raw, credential_fallback=False)
 
 
 class ProjectCodingConfig(SettingsConfig):
@@ -115,7 +116,7 @@ class ProjectCodingConfig(SettingsConfig):
         self._github_connection_override = github_connection
         self._github_client_override = github_client
         resolved = settings if settings is not None else _settings_for_project_coding()
-        if not os.environ.get("MECHA_HARNESS_FAMILY"):
+        if settings is None and not os.environ.get("MECHA_HARNESS_FAMILY"):
             resolved = resolved.model_copy(update={"harness_family": "tool_loop"})
         super().__init__(settings=resolved, tools=tools)
 
@@ -136,10 +137,10 @@ class ProjectCodingConfig(SettingsConfig):
         """Forge client for HTTP pull requests. ``None`` → no HTTP PR binding."""
         if self._github_client_override is not None:
             return self._github_client_override
-        conn = self._resolve_github_connection()
-        if not conn.enabled():
-            return None
         return HttpGitHubClient
+
+    def get_github_log_transport(self) -> GitHubLogTransport | type[GitHubLogTransport]:
+        return UrllibGitHubLogTransport
 
     def get_coding_git(self) -> type[CodingGit] | CodingGit:
         """VCS/PR backend for coding tools (override for HTTPS / forge API)."""
@@ -147,42 +148,12 @@ class ProjectCodingConfig(SettingsConfig):
             return self._coding_git_override
         return LocalProcessCodingGit
 
-    def _resolve_github_connection(self) -> GitHubConnectionConfig:
-        bound = self.get_github_connection()
-        if isinstance(bound, type):
-            from pyiv.process import OsEnvironment
-
-            return GitHubConnectionConfig.from_env(OsEnvironment())
-        return bound
-
-    def get_tools(self) -> ToolRegistry:
-        if self._provided_tools is not None:
-            return self._provided_tools
-        # Early/default: local git (+ optional gh). configure() rebinds ToolRegistry
-        # with LocalGitHttpPullRequestCodingGit when a GitHub token is present.
-        fs = self._filesystem_override or RealFilesystem()
-        coding_git = (
-            self._coding_git_override
-            if self._coding_git_override is not None
-            else LocalProcessCodingGit(workspace=self._workspace_root)
-        )
-        return build_coding_tool_registry(
-            workspace=WorkspacePaths(self._workspace_root),
-            isolated_process=self._isolated_process,
-            filesystem=fs,
-            coding_git=coding_git,
-            github=None,
-            github_connection=None,
-        )
+    def get_tools(self) -> ToolRegistry | type[ToolRegistry]:
+        # configure() registers the composed factory before any service resolves.
+        return self._provided_tools if self._provided_tools is not None else ToolRegistry
 
     def get_grants(self) -> list[object]:
         return [FsRead, FsWrite, ProcessExec, GraphExecute, GraphEscalate]
-
-    def get_harness_class(self) -> type[AbstractHarness]:
-        try:
-            return super().get_harness_class()
-        except KeyError:
-            return ToolLoopHarness
 
     def graph_template_classes(self) -> dict[str, type]:
         classes = dict(default_graph_template_classes())
@@ -196,81 +167,84 @@ class ProjectCodingConfig(SettingsConfig):
             if isinstance(self._completer_override, InferenceStrategy):
                 self.register_instance(InferenceStrategy, self._completer_override)
 
-        connection = self._resolve_github_connection()
-        self.register_instance(GitHubConnectionConfig, connection)
+        connection_binding = self.get_github_connection()
+        if isinstance(connection_binding, type):
 
+            def make_connection(injector: Any) -> GitHubConnectionConfig:
+                return connection_binding.from_env(injector.inject(Environment))
+
+            self.register(GitHubConnectionConfig, make_connection, singleton=True)
+        else:
+            self.register_instance(GitHubConnectionConfig, connection_binding)
+
+        self._register_binding(GitHubLogTransport, self.get_github_log_transport())
         client_binding = self.get_github_client()
-        if isinstance(client_binding, GitHubClient):
-            self.register_instance(GitHubClient, client_binding)
-        elif client_binding is not None:
-
-            def make_github(injector: Any) -> GitHubClient:
-                from pyiv.http import AsyncHttpClient
-
-                return HttpGitHubClient(
-                    connection=injector.inject(GitHubConnectionConfig),
-                    client=injector.inject(AsyncHttpClient),
-                )
-
-            self.register(GitHubClient, make_github, singleton=True)
+        if client_binding is not None:
+            if isinstance(client_binding, type):
+                _expose_ctor_type_hints(client_binding)
+            self._register_binding(GitHubClient, client_binding)
 
         workspace = self._workspace_root
+        git_binding = self.get_coding_git()
+        if isinstance(git_binding, type):
+            _expose_ctor_type_hints(git_binding)
+            self._register_binding(git_binding, git_binding)
 
         def make_coding_git(injector: Any) -> CodingGit:
-            if self._coding_git_override is not None:
-                return self._coding_git_override
+            if not isinstance(git_binding, type):
+                return git_binding
             conn = injector.inject(GitHubConnectionConfig)
-            if conn.enabled():
-                try:
-                    github = injector.inject(GitHubClient)
-                except Exception:  # noqa: BLE001
-                    github = None
-                if github is not None:
-                    return LocalGitHttpPullRequestCodingGit(
-                        workspace=workspace,
-                        github=github,
-                        connection=conn,
-                    )
-            return LocalProcessCodingGit(workspace=workspace)
+            if (
+                git_binding is LocalProcessCodingGit
+                and conn.enabled()
+                and client_binding is not None
+            ):
+                return LocalGitHttpPullRequestCodingGit(
+                    workspace=workspace,
+                    github=injector.inject(GitHubClient),
+                    connection=conn,
+                )
+            kwargs = (
+                {"workspace": workspace}
+                if "workspace" in inspect.signature(git_binding).parameters
+                else {}
+            )
+            return cast(CodingGit, injector.inject(git_binding, **kwargs))
 
         self.register(CodingGit, make_coding_git, singleton=True)
-
         if self._provided_tools is None:
-            fs = self._filesystem_override or RealFilesystem()
 
             def make_tools(injector: Any) -> ToolRegistry:
-                github = None
                 conn = injector.inject(GitHubConnectionConfig)
-                if conn.enabled():
-                    try:
-                        github = injector.inject(GitHubClient)
-                    except Exception:  # noqa: BLE001
-                        github = None
                 return build_coding_tool_registry(
                     workspace=WorkspacePaths(workspace),
                     isolated_process=self._isolated_process,
-                    filesystem=fs,
+                    filesystem=injector.inject(Filesystem),
                     coding_git=injector.inject(CodingGit),
-                    github=github,
+                    github=injector.inject(GitHubClient)
+                    if client_binding is not None and conn.enabled()
+                    else None,
                     github_connection=conn,
                 )
 
             self.register(ToolRegistry, make_tools, singleton=True)
 
         completer = self._completer_override
-        max_turns = int(self.get_settings().max_turns or 8)
 
         def make_local_work(injector: Any) -> GeneratorLocalWork:
             complete = completer
             settings = injector.inject(Settings)
-            requires_key = settings.base_url in {
-                "https://api.openai.com/v1", "https://api.anthropic.com",
+            connection = injector.inject(ReasonConnectionConfig)
+            requires_key = connection.base_url in {
+                "https://api.openai.com/v1",
+                "https://api.anthropic.com",
             }
-            if complete is None and settings.base_url and (settings.api_key or not requires_key):
-                try:
-                    complete = injector.inject(Completer)
-                except Exception:  # noqa: BLE001
-                    complete = None
+            if (
+                complete is None
+                and connection.base_url
+                and (connection.api_key or not requires_key)
+            ):
+                complete = injector.inject(Completer)
             tool_reg = injector.inject(ToolRegistry)
             if complete is None:
                 fn: Any = None
@@ -284,8 +258,9 @@ class ProjectCodingConfig(SettingsConfig):
                 tools=tool_reg,
                 complete=fn,
                 access_control=injector.inject(AccessControl),
+                environment=injector.inject(Environment),
                 isolated_process=self._isolated_process,
-                max_iterations=max_turns,
+                max_iterations=int(settings.max_turns),
                 workspace_root=workspace,
             )
 

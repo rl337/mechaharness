@@ -1,0 +1,14 @@
+{
+  "id": "missing_location",
+  "description": "Injected no-redirect log contract: missing_location",
+  "replies": [
+    {
+      "status": 302
+    }
+  ],
+  "max_bytes": 100,
+  "expect": {
+    "ok": false,
+    "calls": 1
+  }
+}

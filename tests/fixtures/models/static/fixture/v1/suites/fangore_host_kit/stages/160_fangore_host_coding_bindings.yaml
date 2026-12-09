@@ -1,0 +1,51 @@
+id: fangore_host_coding_bindings
+suite: fangore_host_kit
+persona: fangore
+title: Honor coding host class hooks and filesystem overrides
+narrative: Fangore starts pass_through/mock and assembles ProjectCodingConfig with replacement connection,
+  forge and git classes, a MemoryEnvironment and a MemoryFilesystem. He invokes read_file on memory-only
+  content and verifies the declared bindings reached the tool.
+implementation: 'Story-local runtime_dependency_contract binds adversarially distinct doubles through
+  Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig,
+  OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs,
+  cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and
+  recipe_runner. No simulated production tool dispatcher.'
+validation: 'Hard expectations on actual callbacks, provider requests, collaborator identity and event
+  sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py,
+  tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.'
+footnotes: []
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    runtime_dependency_contract:
+      domain: coding
+      case: ''
+complete:
+  expect:
+  - kind: equals
+    key: connection_class
+    value: Connection
+  - kind: equals
+    key: client_class
+    value: Client
+  - kind: equals
+    key: git_class
+    value: Git
+  - kind: equals
+    key: api_base
+    value: https://host.invalid
+  - kind: equals
+    key: same_filesystem
+    value: true
+  - kind: equals
+    key: read_content
+    value: memory only
+  - kind: equals
+    key: read_failed
+    value: false
+cleanup: []

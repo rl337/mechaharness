@@ -87,6 +87,7 @@ from tests.stories.cli_probes.graph_verbs import (
 )
 from tests.stories.cli_probes.project_frames import ProjectFrameProbe
 from tests.stories.cli_probes.pure_api_probes import pure_api_cli_probe_classes
+from tests.stories.cli_probes.runtime_ownership import RuntimeContractProbe
 
 ParamsT = TypeVar("ParamsT", bound=BaseModel)
 ProbeFn = Callable[[Any], Union[dict[str, Any], Awaitable[dict[str, Any]]]]
@@ -232,9 +233,7 @@ def story_cli_probe_classes() -> dict[str, type[CliProbe]]:
             OfflineDecisionExportCommand,
             run_offline_decision_export,
         ),
-        "policy_replay": _probe(
-            "policy_replay", PolicyReplayCommand, run_policy_replay
-        ),
+        "policy_replay": _probe("policy_replay", PolicyReplayCommand, run_policy_replay),
         "decision_plane_shadow_compare": _probe(
             "decision_plane_shadow_compare",
             DecisionPlaneShadowCompareCommand,
@@ -242,6 +241,7 @@ def story_cli_probe_classes() -> dict[str, type[CliProbe]]:
         ),
     }
     for probe in (
+        RuntimeContractProbe,
         ComparisonProbe,
         DeniedEffectsProbe,
         OverlappingRunsProbe,

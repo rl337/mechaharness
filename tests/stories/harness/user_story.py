@@ -31,8 +31,9 @@ from mechaharness.inference.openai_compat import OpenAICompatStrategy
 from mechaharness.inference.systemone import SystemOneJudgeProvider
 from mechaharness.inference_progress import inference_timeout_seconds
 from mechaharness.project_coding_tools import WorkspacePaths, build_coding_tool_registry
+from mechaharness.reason_connection import ReasonConnectionConfig
 from mechaharness.run_timing import append_timing
-from mechaharness.tools.base import ToolRegistry
+from mechaharness.tools.base import Tool, ToolRegistry
 from tests.fakes import ScriptedInference
 from tests.stories.backend import (
     STATIC_OPENAI_COMPAT_API_KEY,
@@ -140,9 +141,7 @@ class UserStoryHarness:
         )
         clock = _parse_clock(env.clock)
         loop_family, tool_name = self._tool_loop_needs(scenario, env)
-        needs_judge = any(
-            next(iter(s.do)) in {"judge", "judge_route"} for s in scenario.steps
-        )
+        needs_judge = any(next(iter(s.do)) in {"judge", "judge_route"} for s in scenario.steps)
         judge_provider: JudgeProvider | None = None
         if needs_judge:
             judge_provider = self._build_judge_provider(case, backend, response)
@@ -153,10 +152,7 @@ class UserStoryHarness:
         workspace_root = self._resolve_workspace(
             env, scenario_path, suite_workspace=suite_workspace
         )
-        live_model = (
-            os.environ.get("MECHA_MODEL", "").strip()
-            or model
-        )
+        live_model = os.environ.get("MECHA_MODEL", "").strip() or model
         access_kw.update(
             self._local_work_kwargs(
                 env,
@@ -188,27 +184,35 @@ class UserStoryHarness:
                 backend,
                 response,
                 clock,
-                model=model if env.backend == "openai_compat" else (
-                    os.environ.get("MECHA_MODEL", "").strip() or model
-                ),
+                model=model
+                if env.backend == "openai_compat"
+                else (os.environ.get("MECHA_MODEL", "").strip() or model),
                 family=env.family,
                 judge_provider=judge_provider,
                 rag_retriever=rag_retriever,
                 access_kw=access_kw,
             )
         if env.backend != "mock":
-            raise AssertionError(
-                f"{case.label}: unsupported environment.backend {env.backend!r}"
-            )
+            raise AssertionError(f"{case.label}: unsupported environment.backend {env.backend!r}")
 
         completer = self._scripted_completer(
             response,
             tool_name=tool_name,
             family=loop_family or env.family,
         )
+        tools = ToolRegistry()
+        if tool_name is not None:
+            tool_grants = []
+            for step in scenario.steps:
+                body = step.do.get("tool_loop")
+                if isinstance(body, dict):
+                    tool_grants = list(body.get("tool_grants") or [])
+                    break
+            tools.register(Tool(tool_name, lambda: "fixture lookup evidence", grants=tool_grants))
         return TestHarnessCliConfig(
             completer,
             clock,
+            tools=tools,
             model=model,
             harness_family=env.family,
             judge_provider=judge_provider,
@@ -410,7 +414,12 @@ class UserStoryHarness:
         # suite (cancel alone may not interrupt urllib promptly).
         http_timeout = float(inference_timeout_seconds())
         client = CountingLiveHttpClient(timeout=http_timeout, workspace=workspace)
-        strategy = OpenAICompatStrategy(settings, client=client, timeout=http_timeout)
+        strategy = OpenAICompatStrategy(
+            settings,
+            client=client,
+            timeout=http_timeout,
+            connection=ReasonConnectionConfig(settings, OsEnvironment()),
+        )
         return completer_as_tool_loop_complete(
             strategy,
             tools=tools,
@@ -640,7 +649,12 @@ class UserStoryHarness:
             client = CountingLiveHttpClient(
                 timeout=http_timeout, workspace=(access_kw or {}).get("workspace_root")
             )
-        strategy = OpenAICompatStrategy(settings, client=client, timeout=http_timeout)
+        strategy = OpenAICompatStrategy(
+            settings,
+            client=client,
+            timeout=http_timeout,
+            connection=ReasonConnectionConfig(settings, OsEnvironment()),
+        )
         return TestHarnessCliConfig(
             strategy,
             clock,

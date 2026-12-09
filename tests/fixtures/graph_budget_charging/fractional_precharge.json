@@ -1,0 +1,16 @@
+{
+  "id": "fractional_precharge",
+  "description": "Exact committed debit survives a large pre-existing floating balance",
+  "initial_spend": 1000,
+  "attempts": [
+    {
+      "cost_units": 0.1,
+      "precharged_cost_units": 0.1
+    }
+  ],
+  "fallback": 9,
+  "expect": {
+    "spent": 1000.1,
+    "calls": 1
+  }
+}

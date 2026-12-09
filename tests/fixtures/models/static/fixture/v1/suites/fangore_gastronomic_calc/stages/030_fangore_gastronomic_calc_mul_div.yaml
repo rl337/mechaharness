@@ -14,6 +14,7 @@ footnotes:
   note: Sequential gastronomic execute on shared calc workspace
 kind: user_story
 environment:
+  grants: [core:fs.write, core:graph.execute]
   family: pass_through
   backend: mock
   filesystem:

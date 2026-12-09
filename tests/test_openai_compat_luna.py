@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import pytest
 from pyiv.http import MemoryAsyncHttpClient
+from pyiv.process import OsEnvironment
 
 from mechaharness.config import Settings
 from mechaharness.core.types import (
@@ -15,6 +16,7 @@ from mechaharness.core.types import (
     ToolDefinition,
 )
 from mechaharness.inference.openai_compat import OpenAICompatStrategy
+from mechaharness.reason_connection import ReasonConnectionConfig
 
 
 def _strategy(*, model: str = "gpt-6-luna") -> OpenAICompatStrategy:
@@ -31,7 +33,12 @@ def _strategy(*, model: str = "gpt-6-luna") -> OpenAICompatStrategy:
         host="127.0.0.1",
         port=8080,
     )
-    return OpenAICompatStrategy(settings, client=MemoryAsyncHttpClient(), timeout=5.0)
+    return OpenAICompatStrategy(
+        settings,
+        client=MemoryAsyncHttpClient(),
+        timeout=5.0,
+        connection=ReasonConnectionConfig(settings, OsEnvironment()),
+    )
 
 
 @dataclass(frozen=True)

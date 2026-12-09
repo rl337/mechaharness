@@ -76,9 +76,9 @@ def test_recipe_as_tool_nested_child_run() -> None:
 
     async def ok(node, context):
         del context
-        return __import__(
-            "mechaharness.graph_executor", fromlist=["NodeOutcome"]
-        ).NodeOutcome(status=NodeStatus.SUCCEEDED, payload={"id": node.id})
+        return __import__("mechaharness.graph_executor", fromlist=["NodeOutcome"]).NodeOutcome(
+            status=NodeStatus.SUCCEEDED, payload={"id": node.id}
+        )
 
     from mechaharness.graph_executor import CallableGraphNodeRunner
 
@@ -101,3 +101,45 @@ def test_recipe_as_tool_nested_child_run() -> None:
     assert result.status == "ok"
     assert wrap.payload.get("child_run_id")
     assert wrap.payload.get("child_status") == "ok"
+
+
+def test_unadmitted_tool_remains_blocked_and_a_permitted_retry_executes_once() -> None:
+    from mechaharness.conversational_tool_loop_runner import ToolLoopAdmissionStopped
+
+    blocked = []
+    calls = []
+    attempts = []
+
+    def complete(messages, meta):
+        if any(m.get("role") == "tool" for m in messages):
+            return {"role": "assistant", "content": "done"}
+        return {
+            "role": "assistant",
+            "tool_calls": [{"id": "call", "function": {"name": "lookup", "arguments": "{}"}}],
+        }
+
+    def dispatch(name, args):
+        if len(attempts) == 1:
+            raise ToolLoopAdmissionStopped("temporarily not admitted")
+        calls.append(name)
+        return "real evidence"
+
+    class Recording(ConversationalToolLoopRunner):
+        async def run(self, node, *, context):
+            attempts.append(node.attempt)
+            result = await super().run(node, context=context)
+            if len(attempts) == 1:
+                child = ExecutionGraph.resume(node.subgraph)
+                blocked.extend(n.status for n in child.nodes.values() if "tool_call" in n.id)
+            return result
+
+    runner = Recording(complete=complete, dispatch_tool=dispatch)
+    graph = ExecutionGraph(goal="permitted retry")
+    graph.add_node(GraphNode(id="loop", kind="conversational_tool_loop", max_attempts=2))
+    executor = host_graph_executor(runners=[runner])
+    result = asyncio.run(
+        executor.run(graph, budget_policy=BudgetPolicy.unlimited(), skip_linkage=True)
+    )
+    assert result.status == "ok"
+    assert blocked == [NodeStatus.BLOCKED]
+    assert calls == ["lookup"]

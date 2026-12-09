@@ -7,7 +7,7 @@ from enum import Enum
 from typing import Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mechaharness.core.events import CoreEvent, Event, EventLog, event_type_key
 
@@ -82,7 +82,18 @@ class GraphNode(BaseModel):
     repeating: bool = False
     stop_contract: dict[str, Any] | None = None
     subgraph: dict[str, Any] | None = None
+    subgraph_mode: Literal["execute", "observe"] = "execute"
     parent_graph_id: str | None = None
+
+    @model_validator(mode="after")
+    def _subgraph_ownership(self) -> GraphNode:
+        if self.kind == "subgraph" and self.subgraph_mode == "observe":
+            raise ValueError("explicit subgraph nodes require executable children")
+        return self
+
+    @property
+    def executes_subgraph(self) -> bool:
+        return self.kind == "subgraph" or (bool(self.subgraph) and self.subgraph_mode == "execute")
 
 
 class GraphEvent(CoreEvent):
@@ -174,6 +185,22 @@ class ExecutionGraph(BaseModel):
 
     @classmethod
     def resume(cls, payload: Mapping[str, Any]) -> ExecutionGraph:
+        nodes = payload.get("nodes")
+        if isinstance(nodes, Mapping):
+            for node_id, raw in nodes.items():
+                if (
+                    isinstance(raw, Mapping)
+                    and "subgraph_mode" not in raw
+                    and raw.get("kind") == "conversational_tool_loop"
+                    and isinstance(raw.get("payload"), Mapping)
+                    and raw["payload"].get("phase") == "tools"
+                    and raw.get("subgraph")
+                ):
+                    raise ValueError(
+                        f"ambiguous legacy subgraph at {node_id!r}: explicitly set "
+                        "subgraph_mode to 'observe' for a recorded trace or "
+                        "'execute' for executable children before resuming"
+                    )
         return cls.model_validate(payload)
 
 

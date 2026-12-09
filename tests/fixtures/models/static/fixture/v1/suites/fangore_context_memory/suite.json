@@ -46,6 +46,26 @@
     {
       "story": "fangore_ctx_attr_schema_compaction",
       "scenario": "090_fangore_ctx_attr_schema_compaction"
+    },
+    {
+      "story": "fangore_ctx_decision_memory_preserved",
+      "scenario": "100_fangore_ctx_decision_memory_preserved"
+    },
+    {
+      "story": "fangore_ctx_decision_memory_dropped",
+      "scenario": "110_fangore_ctx_decision_memory_dropped"
+    },
+    {
+      "story": "fangore_ctx_decision_memory_always_continue",
+      "scenario": "120_fangore_ctx_decision_memory_always_continue"
+    },
+    {
+      "story": "fangore_compaction_strategy_binding",
+      "scenario": "130_fangore_compaction_strategy_binding"
+    },
+    {
+      "story": "fangore_compaction_total_budget",
+      "scenario": "140_fangore_compaction_total_budget"
     }
   ]
 }

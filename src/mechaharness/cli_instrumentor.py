@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field
+from pyiv.files import Filesystem
+from pyiv.process import Environment
 from pyiv.time import DateTimeService, MockDateTimeService
 
 from mechaharness.budget import BudgetPolicy
@@ -41,7 +43,8 @@ from mechaharness.core.access import (
     AccessControl,
     CostAccountant,
     GrantPolicyLike,
-    InMemoryCostAccountant,
+    GraphEscalate,
+    GraphExecute,
 )
 from mechaharness.core.completer import Completer
 from mechaharness.core.events import (
@@ -62,7 +65,7 @@ from mechaharness.durable_generator_script import (
     StartBody,
     StepObservation,
 )
-from mechaharness.graph_executor import GraphNodeRunnerRegistry
+from mechaharness.graph_executor import GraphExecutor, GraphNodeRunnerRegistry
 from mechaharness.harness.base import AbstractHarness, HarnessConfig
 from mechaharness.host_kit import host_graph_executor, tapping_event_log
 from mechaharness.host_run_policies import resolve_run_budget
@@ -72,7 +75,7 @@ from mechaharness.job_lane_broker import JobLaneBroker
 from mechaharness.node_component import traversal_from_events
 from mechaharness.recipe_bind import InstantiateRecipeCommand, TileRecipeCommand
 from mechaharness.recipe_plan import RecipePlanCommand
-from mechaharness.tools.base import Tool, ToolRegistry
+from mechaharness.tools.base import ToolRegistry
 
 
 class StampingEventLog(EventLog):
@@ -83,9 +86,7 @@ class StampingEventLog(EventLog):
         self._datetime = datetime_service
 
     def emit(self, event: Event) -> None:
-        self._inner.emit(
-            event.model_copy(update={"ts": self._datetime.now_utc()})
-        )
+        self._inner.emit(event.model_copy(update={"ts": self._datetime.now_utc()}))
 
     def query(
         self,
@@ -224,6 +225,12 @@ class _CliToolLoopConfig(MechaHarnessConfig):
         harness_family: str = "tool_loop",
         grants: list[object] | None = None,
         access_policy: GrantPolicyLike | None = None,
+        access_control: AccessControl | None = None,
+        capability_envelope: CapabilityEnvelope | None = None,
+        cost_accountant: CostAccountant | None = None,
+        filesystem: Filesystem | None = None,
+        datetime_service: DateTimeService | None = None,
+        environment: Environment | None = None,
     ) -> None:
         self._completer = completer
         self._tools = tools
@@ -233,6 +240,12 @@ class _CliToolLoopConfig(MechaHarnessConfig):
         self._harness_family = harness_family
         self._grants = grants
         self._access_policy = access_policy
+        self._host_access = access_control
+        self._host_envelope = capability_envelope
+        self._host_cost = cost_accountant
+        self._host_fs = filesystem
+        self._host_datetime = datetime_service
+        self._host_environment = environment
         super().__init__()
 
     def get_inference_class(self) -> type[InferenceStrategy]:
@@ -249,9 +262,7 @@ class _CliToolLoopConfig(MechaHarnessConfig):
             return classes[name]
         except KeyError as exc:
             known = ", ".join(sorted(classes)) or "(none)"
-            raise KeyError(
-                f"Unknown harness family {name!r}. Known: {known}"
-            ) from exc
+            raise KeyError(f"Unknown harness family {name!r}. Known: {known}") from exc
 
     def get_tools(self) -> ToolRegistry:
         return self._tools
@@ -273,6 +284,36 @@ class _CliToolLoopConfig(MechaHarnessConfig):
         if self._access_policy is not None:
             return self._access_policy
         return super().get_access_policy()
+
+    def get_environment(self) -> Environment | type[Environment]:
+        return (
+            self._host_environment
+            if self._host_environment is not None
+            else super().get_environment()
+        )
+
+    def get_access_control(self) -> AccessControl | None:
+        return self._host_access
+
+    def get_cost_accountant(self) -> CostAccountant | None:
+        return self._host_cost
+
+    def get_filesystem(self) -> Filesystem | type[Filesystem]:
+        return self._host_fs if self._host_fs is not None else super().get_filesystem()
+
+    def get_datetime_service(self) -> DateTimeService | type[DateTimeService]:
+        return (
+            self._host_datetime
+            if self._host_datetime is not None
+            else super().get_datetime_service()
+        )
+
+    def get_capability_envelope(self) -> CapabilityEnvelope:
+        return (
+            self._host_envelope
+            if self._host_envelope is not None
+            else super().get_capability_envelope()
+        )
 
     def configure(self) -> None:
         super().configure()
@@ -307,6 +348,9 @@ class CliInstrumentor:
         generator_local_work: Any | None = None,
         workspace_root: Any | None = None,
         max_tokens: int | None = None,
+        filesystem: Filesystem | None = None,
+        cost_accountant: CostAccountant | None = None,
+        environment: Environment | None = None,
     ) -> None:
         self._completer = completer
         self._model = model
@@ -334,7 +378,27 @@ class CliInstrumentor:
             stamped,
             on_event=lambda e: self._tapped_types.append(str(getattr(e, "type", ""))),
         )
-        self._cost: CostAccountant = InMemoryCostAccountant(self._log)
+        services = get_injector(
+            _CliToolLoopConfig(
+                completer,
+                tools=self._tools,
+                harness_config=HarnessConfig(model=model),
+                event_log=self._log,
+                agent_id=agent_id,
+                grants=self._grants if self._grants is not None else [GraphExecute, GraphEscalate],
+                access_policy=access_policy,
+                access_control=access_control,
+                capability_envelope=capability_envelope,
+                cost_accountant=cost_accountant,
+                filesystem=filesystem,
+                datetime_service=datetime_service,
+                environment=environment,
+            )
+        )
+        self._cost = cast(CostAccountant, services.inject(CostAccountant))
+        self._access_control = cast(AccessControl, services.inject(AccessControl))
+        self._filesystem = cast(Filesystem, services.inject(Filesystem))
+        self._environment = cast(Environment, services.inject(Environment))
         self._runner = CliInferRunner(
             self._completer,
             self._cost,
@@ -342,18 +406,65 @@ class CliInstrumentor:
             model=self._model,
             max_tokens=self._max_tokens,
         )
-        self._executor = host_graph_executor(
-            runners=GraphNodeRunnerRegistry([self._runner]),
-            event_log=self._log,
-            agent_id=self._agent_id,
-            grants=self._grants,
-        )
+        self._executor = self.create_graph_executor(GraphNodeRunnerRegistry([self._runner]))
         self._durable: DurableInstrumentor | None = None
         self._durable_script: DurableScript | None = None
         self._bind_base_dir: Path | None = None
         # Stepped graph_walk session (SG-09): executor + checkpointed graph.
         self._graph_walk: dict[str, Any] | None = None
         self._inline_graph: dict[str, Any] | None = None
+
+    @property
+    def environment(self) -> Environment:
+        return self._environment
+
+    @property
+    def filesystem(self) -> Filesystem:
+        return self._filesystem
+
+    @property
+    def cost_accountant(self) -> CostAccountant:
+        return self._cost
+
+    def create_graph_executor(self, runners: GraphNodeRunnerRegistry) -> GraphExecutor:
+        return host_graph_executor(
+            runners=runners,
+            event_log=self._log,
+            agent_id=self._agent_id,
+            grants=self._grants,
+            access_control=self._access_control,
+            datetime_service=self._datetime,
+        )
+
+    def create_tool_harness(
+        self,
+        *,
+        tools: ToolRegistry | None = None,
+        family: str = "tool_loop",
+        model: str | None = None,
+        max_turns: int = 4,
+    ) -> AbstractHarness:
+        config = _CliToolLoopConfig(
+            self._completer,
+            tools=tools if tools is not None else self._tools,
+            harness_config=HarnessConfig(
+                model=model or self._model, max_turns=max_turns, max_tokens=self._max_tokens
+            ),
+            event_log=self._log,
+            agent_id=self._agent_id,
+            harness_family=family,
+            grants=self._grants,
+            access_policy=self._access_policy,
+            access_control=self._access_control,
+            capability_envelope=self._capability_envelope,
+            cost_accountant=self._cost,
+            filesystem=self._filesystem,
+            datetime_service=self._datetime,
+            environment=self._environment,
+        )
+        return cast(
+            AbstractHarness, get_injector(config).inject(AbstractHarness, agent_id=self._agent_id)
+        )
 
     @property
     def completer(self) -> Completer:
@@ -489,9 +600,7 @@ class CliInstrumentor:
 
     def _ensure_durable(self) -> DurableInstrumentor:
         if self._durable is None:
-            raise RuntimeError(
-                "durable verbs require scenario durable: {graph, controller, store}"
-            )
+            raise RuntimeError("durable verbs require scenario durable: {graph, controller, store}")
         return self._durable
 
     def run_durable_start(self, body: StartBody) -> StepObservation:
@@ -552,9 +661,7 @@ class CliInstrumentor:
         types = [e.type for e in all_events]
         event_dicts = [_event_dict(e) for e in all_events]
         priced = sum(
-            float(e.payload.get("units") or 0)
-            for e in all_events
-            if e.type == "core:cost"
+            float(e.payload.get("units") or 0) for e in all_events if e.type == "core:cost"
         )
         step_cost = max((float(s.cost_units) for s in steps), default=0.0)
         field_budget = 0.0
@@ -617,9 +724,7 @@ class CliInstrumentor:
             text = str((node.payload or {}).get("text") or "") or None
         event_dicts = [_event_dict(e) for e in after_events]
         units = sum(
-            float(e.payload.get("units") or 0)
-            for e in after_events
-            if e.type == "core:cost"
+            float(e.payload.get("units") or 0) for e in after_events if e.type == "core:cost"
         )
         prompt, completion, total = _token_totals(event_dicts)
         return CliStepResult(
@@ -640,31 +745,11 @@ class CliInstrumentor:
         tools = ToolRegistry()
         for definition in self._tools.definitions():
             tools.register(self._tools.get(definition.name))
-        if body.tool_name not in tools:
-            tools.register(
-                Tool(
-                    body.tool_name,
-                    lambda: "ok",
-                    description="cli tool",
-                    grants=list(body.tool_grants or []),
-                )
-            )
-        config = _CliToolLoopConfig(
-            self._completer,
+        harness = self.create_tool_harness(
             tools=tools,
-            harness_config=HarnessConfig(
-                model=body.model or self._model,
-                max_turns=body.max_turns,
-            ),
-            event_log=self._log,
-            agent_id=self._agent_id,
-            harness_family=body.family,
-            grants=self._grants,
-            access_policy=self._access_policy,
-        )
-        harness = get_injector(config).inject(
-            AbstractHarness,
-            agent_id=self._agent_id,
+            family=body.family,
+            model=body.model,
+            max_turns=body.max_turns,
         )
         result = await harness.run(body.prompt)
         after_events = self._log.query()[before:]
@@ -682,14 +767,10 @@ class CliInstrumentor:
         ]
         event_dicts = [_event_dict(e) for e in after_events]
         units = sum(
-            float(e.payload.get("units") or 0)
-            for e in after_events
-            if e.type == "core:cost"
+            float(e.payload.get("units") or 0) for e in after_events if e.type == "core:cost"
         )
         prompt, completion, total = _token_totals(event_dicts)
-        permission_denied = any(
-            "Permission denied" in (m.content or "") for m in result.messages
-        )
+        permission_denied = any("Permission denied" in (m.content or "") for m in result.messages)
         return CliStepResult(
             verb="tool_loop",
             text=result.final_text,
@@ -713,9 +794,7 @@ class CliInstrumentor:
         adapter = self._recipe_adapters.get(body.name)
         if adapter is None:
             known = ", ".join(sorted(self._recipe_adapters))
-            raise KeyError(
-                f"run_recipe has no adapter for {body.name!r}; known: {known}"
-            )
+            raise KeyError(f"run_recipe has no adapter for {body.name!r}; known: {known}")
         return cast(CliStepResult, await adapter.run(body, self))
 
     async def instantiate_recipe(self, body: InstantiateRecipeCommand) -> CliStepResult:
@@ -764,10 +843,7 @@ class CliInstrumentor:
     def _set_clock(self, at: str) -> None:
         dts = self._datetime
         if not isinstance(dts, MockDateTimeService):
-            raise TypeError(
-                "set_clock requires MockDateTimeService "
-                f"(got {type(dts).__name__})"
-            )
+            raise TypeError(f"set_clock requires MockDateTimeService (got {type(dts).__name__})")
         raw = at.strip().replace("Z", "+00:00")
         when = datetime.fromisoformat(raw)
         if when.tzinfo is None:
@@ -778,8 +854,7 @@ class CliInstrumentor:
         dts = self._datetime
         if not isinstance(dts, MockDateTimeService):
             raise TypeError(
-                "advance_clock requires MockDateTimeService "
-                f"(got {type(dts).__name__})"
+                f"advance_clock requires MockDateTimeService (got {type(dts).__name__})"
             )
         delta = timedelta(
             seconds=body.seconds,
@@ -846,9 +921,7 @@ def _token_totals(events: Sequence[Mapping[str, Any]]) -> tuple[int, int, int]:
         if t is not None:
             total += int(t)
         else:
-            total += (int(p) if p is not None else 0) + (
-                int(c) if c is not None else 0
-            )
+            total += (int(p) if p is not None else 0) + (int(c) if c is not None else 0)
     return prompt, completion, total
 
 

@@ -16,6 +16,7 @@ footnotes:
   note: Real diff and changed-file hashes; no scope escape
 kind: user_story
 environment:
+  grants: [core:fs.write, core:graph.execute]
   family: pass_through
   backend: mock
   filesystem:

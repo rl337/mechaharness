@@ -1,0 +1,39 @@
+id: fangore_host_shared_runtime
+suite: fangore_host_kit
+persona: fangore
+title: Keep graph execution on the supplied event and filesystem services
+narrative: Fangore starts pass_through/mock with distinct host collaborators. He walks an inference graph
+  and verifies that the graph executor uses the CLI event log, the host sink receives lifecycle events,
+  and the filesystem remains the supplied instance.
+implementation: 'Story-local runtime_dependency_contract binds adversarially distinct doubles through
+  Config and drives product CliInstrumentor, graph_walk, conversational_tool_loop, ProjectCodingConfig,
+  OpenAICompatStrategy, registry discovery, or compaction verbs. Implementations: cli_instrumentor, cli_policy_verbs,
+  cli_recipe_adapter, project_coding, reason_connection, github_log_transport, context_compaction and
+  recipe_runner. No simulated production tool dispatcher.'
+validation: 'Hard expectations on actual callbacks, provider requests, collaborator identity and event
+  sinks. Owning unit coverage: tests/test_runtime_ownership.py, tests/test_di_ownership_contracts.py,
+  tests/test_github_log_transport.py and tests/test_context_compaction_contracts.py.'
+footnotes: []
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    runtime_dependency_contract:
+      domain: runtime
+      case: graph_host_services
+complete:
+  expect:
+  - kind: equals
+    key: shared_log
+    value: true
+  - kind: equals
+    key: has_graph_events
+    value: true
+  - kind: equals
+    key: filesystem_shared
+    value: true
+cleanup: []

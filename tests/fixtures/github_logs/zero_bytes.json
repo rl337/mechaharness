@@ -1,0 +1,16 @@
+{
+  "id": "zero_bytes",
+  "description": "Injected no-redirect log contract: zero_bytes",
+  "replies": [
+    {
+      "status": 200,
+      "body": "large log"
+    }
+  ],
+  "max_bytes": 0,
+  "expect": {
+    "ok": true,
+    "bytes": 0,
+    "truncated": true
+  }
+}

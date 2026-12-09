@@ -109,9 +109,7 @@ class HarnessRunRecipeAdapter(CliRecipeAdapter):
         after_events = runtime.event_log.query()[before:]
         event_dicts = [_event_dict(e) for e in after_events]
         units = sum(
-            float(e.payload.get("units") or 0)
-            for e in after_events
-            if e.type == "core:cost"
+            float(e.payload.get("units") or 0) for e in after_events if e.type == "core:cost"
         )
         prompt, completion, total = _token_totals(event_dicts)
         return CliStepResult(
@@ -175,114 +173,206 @@ class ConversationalToolLoopRecipeAdapter(CliRecipeAdapter):
         import json
         from collections.abc import Mapping
 
+        from mechaharness.budget import BudgetLevel
         from mechaharness.cli_instrumentor import CliStepResult
         from mechaharness.conversational_tool_loop_runner import (
             ConversationalToolLoopRunner,
+            ToolLoopAdmissionStopped,
         )
-        from mechaharness.core.types import ChatMessage, CompletionRequest, Role
-        from mechaharness.graph import ExecutionGraph
+        from mechaharness.core.access import CostReport
+        from mechaharness.core.events import Inference
+        from mechaharness.core.types import ChatMessage, CompletionRequest, ToolCall, Usage
+        from mechaharness.external_effect import InjectedProcessCrash
+        from mechaharness.graph import ExecutionGraph, GraphNode, NodeStatus
+        from mechaharness.graph_executor import GraphNodeRunner, GraphRunContext, NodeOutcome
         from mechaharness.graph_templates import (
             ConversationalToolLoopTemplate,
             GraphTemplateParams,
         )
-        from mechaharness.host_kit import host_graph_executor
-        from mechaharness.tools.base import Tool, ToolRegistry
 
-        before = len(runtime.event_log.query())
-        tools = ToolRegistry()
-        for definition in runtime.tools.definitions():
-            tools.register(runtime.tools.get(definition.name))
-        if body.tool_name not in tools:
-            tools.register(
-                Tool(body.tool_name, lambda: "ok", description="cli tool")
-            )
+        tools = runtime.tools
+        harness = runtime.create_tool_harness(max_turns=body.max_iterations)
 
-        async def complete(
-            messages: list[dict[str, Any]],
-            meta: Mapping[str, Any],
-        ) -> dict[str, Any]:
-            del messages
-            from mechaharness.core.events import Event, Inference, event_type_key
-            from mechaharness.core.types import Usage
+        class AccountedLoop(GraphNodeRunner):
+            def kinds(self) -> list[str]:
+                return ["conversational_tool_loop"]
 
-            response = await runtime.completer.complete(
-                CompletionRequest(
-                    model=runtime.model,
-                    messages=[ChatMessage(role=Role.USER, content="continue")],
-                )
-            )
-            message = response.message
-            round_i = int(meta.get("round") or 0)
-            runtime.event_log.emit(
-                Event(
-                    type=event_type_key(Inference),
-                    agent_id=runtime.agent_id,
-                    run_id="cli:conversational_tool_loop",
-                    payload={
-                        "completer": type(runtime.completer).__name__,
-                        "model": runtime.model,
-                        "finish_reason": response.finish_reason,
-                        "content": message.content,
-                        "parent_node_id": "tools",
-                        "component_id": f"tools/inference:{round_i + 1}",
-                        "execution_node_id": "tools",
-                        "usage": Usage.for_event(response.usage),
-                    },
-                )
-            )
-            out: dict[str, Any] = {
-                "role": "assistant",
-                "content": message.content or "",
-            }
-            if message.tool_calls:
-                out["tool_calls"] = [
-                    {
-                        "id": call.id,
-                        "function": {
-                            "name": call.name,
-                            "arguments": json.dumps(call.arguments),
+            async def run(self, node: GraphNode, *, context: GraphRunContext) -> NodeOutcome:
+                # Every attempt gets its own callbacks/report. No context or
+                # pending tool state is retained on a shared runner instance.
+                cost = CostReport()
+                pending_calls: list[ToolCall] = []
+                charged = 0.0
+                soft_stop = False
+
+                def admit() -> None:
+                    nonlocal soft_stop
+                    if context.budget.status() is not BudgetLevel.OK:
+                        soft_stop = context.budget.status() is BudgetLevel.SOFT
+                        raise ToolLoopAdmissionStopped(
+                            f"{context.budget.status().value}_budget_exceeded"
+                        )
+
+                def debit(amount: float, kind: str) -> None:
+                    nonlocal charged
+                    first_entry = len(context.budget.charges)
+                    try:
+                        context.budget.charge(amount, node_id=node.id, kind=kind)
+                    finally:
+                        # Committed ledger entries retain the exact debit; a
+                        # subtraction of large floating balances can overstate it.
+                        charged += sum(
+                            float(entry["amount"])
+                            for entry in context.budget.charges[first_entry:]
+                            if entry.get("node_id") == node.id and entry.get("kind") == kind
+                        )
+
+                def domain_message(raw: dict[str, Any]) -> ChatMessage:
+                    converted = dict(raw)
+                    if raw.get("tool_calls"):
+                        calls = []
+                        for call in raw["tool_calls"]:
+                            fn = call.get("function") or call
+                            args = fn.get("arguments") or {}
+                            calls.append(
+                                ToolCall(
+                                    id=str(call["id"]),
+                                    name=str(fn["name"]),
+                                    arguments=json.loads(args) if isinstance(args, str) else args,
+                                )
+                            )
+                        converted["tool_calls"] = calls
+                    return ChatMessage.model_validate(converted)
+
+                async def complete(
+                    messages: list[dict[str, Any]], meta: Mapping[str, Any]
+                ) -> dict[str, Any]:
+                    admit()
+                    response = await runtime.completer.complete(
+                        CompletionRequest(
+                            model=runtime.model,
+                            messages=[domain_message(m) for m in messages],
+                            tools=tools.definitions() or None,
+                            max_tokens=runtime.max_tokens,
+                        )
+                    )
+                    # Usage has been incurred even if later response conversion fails.
+                    previous = cost.units
+                    if response.cost is not None and response.cost.entries:
+                        for entry in response.cost.entries:
+                            cost.add(entry)
+                    else:
+                        cost.add(
+                            runtime.cost_accountant.price_inference(
+                                type(runtime.completer).__name__,
+                                runtime.completer.capability_profile(),
+                                agent_id=runtime.agent_id,
+                                run_id=context.run_id,
+                                usage=response.usage,
+                            )
+                        )
+                    debit(cost.units - previous, "inference")
+                    message = response.message
+                    pending_calls[:] = list(message.tool_calls or [])
+                    round_i = int(meta.get("round") or 0)
+                    executor._emit(
+                        Inference,
+                        {
+                            "completer": type(runtime.completer).__name__,
+                            "model": runtime.model,
+                            "finish_reason": response.finish_reason,
+                            "content": message.content,
+                            "parent_node_id": node.id,
+                            "component_id": f"{node.id}/inference:{round_i + 1}",
+                            "execution_node_id": node.id,
+                            "usage": Usage.for_event(response.usage),
                         },
+                        context.run_id,
+                    )
+                    out: dict[str, Any] = {"role": "assistant", "content": message.content or ""}
+                    if message.tool_calls:
+                        out["tool_calls"] = [
+                            {
+                                "id": call.id,
+                                "function": {
+                                    "name": call.name,
+                                    "arguments": json.dumps(call.arguments),
+                                },
+                            }
+                            for call in message.tool_calls
+                        ]
+                    return out
+
+                async def dispatch_tool(name: str, args: Any) -> str:
+                    admit()
+                    if not pending_calls:
+                        raise ValueError("tool dispatch without a corresponding model call")
+                    call = pending_calls.pop(0)
+                    if call.name != name:
+                        raise ValueError("tool call order mismatch")
+                    previous = cost.units
+                    try:
+                        results = await harness.execute_tools(
+                            [call], run_id=context.run_id, cost=cost, parent_node_id=node.id
+                        )
+                        if results[0].is_error:
+                            raise RuntimeError(results[0].content)
+                        return str(results[0].content)
+                    finally:
+                        # Preserve any already recorded charge on errors/cancellation.
+                        debit(cost.units - previous, "tool_call")
+
+                loop = ConversationalToolLoopRunner(
+                    complete=complete, dispatch_tool=dispatch_tool, environment=runtime.environment
+                )
+                try:
+                    outcome = await loop.run(node, context=context)
+                except InjectedProcessCrash:
+                    raise
+                except Exception as exc:
+                    outcome = NodeOutcome(status=NodeStatus.FAILED, error=str(exc))
+                if soft_stop:
+                    outcome.status = NodeStatus.CANCELLED
+                    outcome.error = "soft_budget_exceeded"
+                return NodeOutcome.model_validate(
+                    {
+                        **outcome.model_dump(),
+                        "cost_units": cost.units,
+                        "precharged_cost_units": charged,
+                        "payload": {**outcome.payload, "component_cost_units": cost.units},
                     }
-                    for call in message.tool_calls
-                ]
-            return out
+                )
 
-        def dispatch_tool(name: str, args: Any) -> str:
-            del args
-            return f"ok:{name}"
-
-        runner = ConversationalToolLoopRunner(
-            complete=complete,
-            dispatch_tool=dispatch_tool,
-        )
+        runner = AccountedLoop()
         graph = ConversationalToolLoopTemplate().instantiate(
             GraphTemplateParams(
                 goal="loop",
                 inputs={"max_iterations": body.max_iterations},
             )
         )
-        executor = host_graph_executor(
-            runners=[runner],
-            event_log=runtime.event_log,
-            agent_id=runtime.agent_id,
-        )
+        from mechaharness.graph_executor import GraphNodeRunnerRegistry
+
+        executor = runtime.create_graph_executor(GraphNodeRunnerRegistry([runner]))
+        # Inner rounds are bounded; do not automatically replay whole real-tool
+        # controllers after an error. Explicit restart is a separate host action.
+        graph.nodes["tools"].max_attempts = 1
+        graph.nodes["tools"].payload["messages"] = [{"role": "user", "content": body.prompt or ""}]
         result = await executor.run(
             graph,
             budget_policy=_host_run_kwargs(body, runtime)["budget_policy"],
-            run_id="cli:conversational_tool_loop",
+            run_id=f"cli:conversational_tool_loop:{graph.id}",
             skip_linkage=True,
+            envelope=runtime.capability_envelope,
         )
         tools_node = result.graph.nodes["tools"]
         child = ExecutionGraph.resume(tools_node.subgraph or {})
         node_ids = list(child.nodes)
-        after_events = runtime.event_log.query()[before:]
+        after_events = runtime.event_log.query(run_id=result.run_id)
         event_dicts = [_event_dict(e) for e in after_events]
         priced = sum(
-            float(e.payload.get("units") or 0)
-            for e in after_events
-            if e.type == "core:cost"
+            float(e.payload.get("units") or 0) for e in after_events if e.type == "core:cost"
         )
-        # Graph node charges (rounds) plus any priced inference units.
+        # Component charges and observations belong to this invocation only.
         units = max(float(result.budget_spent), float(priced))
         from mechaharness.cli_instrumentor import _token_totals
 
@@ -300,7 +390,11 @@ class ConversationalToolLoopRecipeAdapter(CliRecipeAdapter):
             clock_iso=runtime.datetime_service.now_utc_iso(),
             rounds=int(tools_node.payload.get("rounds") or 0),
             subgraph_node_ids=node_ids,
-            fields={"budget_spent": float(result.budget_spent)},
+            fields={
+                "budget_spent": float(result.budget_spent),
+                "run_id": result.run_id,
+                "component_statuses": {key: n.status.value for key, n in child.nodes.items()},
+            },
         )
 
 
@@ -434,8 +528,7 @@ class DecisionPlaneRecipeAdapter(CliRecipeAdapter):
         agreement = None
         if shadow is not None:
             agreement = production_action == shadow_action and (
-                bool(policy_payload.get("escalate"))
-                == bool(shadow_payload.get("escalate"))
+                bool(policy_payload.get("escalate")) == bool(shadow_payload.get("escalate"))
             )
 
         model_ref = inputs.get("model_ref") or ask_payload.get("model_ref")
@@ -470,13 +563,9 @@ class DecisionPlaneRecipeAdapter(CliRecipeAdapter):
             or list(_mapping_keys(project_payload.get("facts"))),
             "projection_has_secret": bool(project_payload.get("projection_has_secret")),
             "no_model_invocation": bool(project_payload.get("no_model_invocation", True)),
-            "facts_fingerprint_nonempty": bool(
-                project_payload.get("facts_fingerprint_nonempty")
-            ),
+            "facts_fingerprint_nonempty": bool(project_payload.get("facts_fingerprint_nonempty")),
             "final_action": final_action,
-            "escalate": bool(
-                escalate_payload.get("escalate", policy_payload.get("escalate"))
-            ),
+            "escalate": bool(escalate_payload.get("escalate", policy_payload.get("escalate"))),
             "escalation_reason": escalate_payload.get("escalation_reason")
             or policy_payload.get("escalation_reason"),
             "escalation_route": escalate_payload.get("escalation_route")
@@ -570,9 +659,7 @@ class VerifyRepairRecipeAdapter(CliRecipeAdapter):
         shape_fields: dict[str, Any] = {}
         if bind is not None:
             template = get_recipe("verify_repair")
-            observed = observe_instantiated_recipe(
-                bind, result.graph, template
-            )
+            observed = observe_instantiated_recipe(bind, result.graph, template)
             shape_fields = dict(observed["fields"])
         fields = {
             **shape_fields,
@@ -668,13 +755,9 @@ class BoundedRetryRecipeAdapter(CliRecipeAdapter):
                 (attempt.payload.get("attempt_succeeded") if attempt else False)
                 or (permit.payload.get("attempt_succeeded") if permit else False)
             ),
-            "retry_permitted": bool(
-                permit.payload.get("retry_permitted") if permit else False
-            ),
+            "retry_permitted": bool(permit.payload.get("retry_permitted") if permit else False),
             "escalated": bool(escalate.payload.get("escalated") if escalate else False),
-            "backoff_applied": bool(
-                backoff.payload.get("backoff_applied") if backoff else False
-            ),
+            "backoff_applied": bool(backoff.payload.get("backoff_applied") if backoff else False),
             "budget_spent": float(result.budget_spent),
         }
         return CliStepResult(
@@ -747,9 +830,7 @@ class IndependentReviewRecipeAdapter(CliRecipeAdapter):
             **shape_fields,
             "template_name": "independent_review",
             "review_count": int(
-                agg_payload.get("review_count")
-                or shape_fields.get("review_count")
-                or 0
+                agg_payload.get("review_count") or shape_fields.get("review_count") or 0
             ),
             "omit_producer_reasoning": bool(
                 agg_payload.get("omit_producer_reasoning")

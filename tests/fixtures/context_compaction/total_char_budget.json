@@ -1,0 +1,16 @@
+{
+  "id": "total_char_budget",
+  "description": "Compaction contract: total_char_budget",
+  "inputs": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "1234567890"
+      }
+    ],
+    "max_chars": 3
+  },
+  "expect": {
+    "delivered_chars": 3
+  }
+}

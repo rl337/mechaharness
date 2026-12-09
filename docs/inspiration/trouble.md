@@ -25,19 +25,67 @@ by the OpenAI adapter. Its diagnostic digest includes the full normalized body
 and tool descriptions; it omits credentials and does not measure cache hits.
 The older selected-field prefix report remains an experimental comparison.
 
-Surface walks now cover effect-time resource revalidation, memory-authority
+Surface walks cover effect-time resource revalidation, memory-authority
 scoring, requirement-manifest admission, compute parity, and promotion
-evidence gates. Still open as runtime/host work: live ``AuthorityGate``
-argument binding; durable signed handoffs; trace-backed causal/fidelity
-evaluation; provider cache counters and matched success/cost experiments;
-schema-aware S1 reduction and S4 evidence preservation; live arm metering and
-host policy activation. These are feature gaps, separate from the structural
-refactors described in the [architecture](../architecture.md).
+evidence gates. Runtime dispatch binds resource arguments, structured delivery
+discloses deficits, provider usage reports cached tokens, and independent trace
+surfaces can determine harness fidelity. Paired decision-memory walks additionally
+exercise actual compaction and JSON transfer/reload bytes (see below).
+
+These walks do not establish durable graph recovery, real-model memory quality,
+or complete the remaining library and host integrations in the capability map.
 
 The dated notes below document why these requirements were proposed. Their
 historical repository observations are not a statement of current feature
 completion. Follow current [API contracts](../api/research_helpers.rst) and the
 [user stories](../guides/user-stories.md) for implemented behavior.
+
+### Branch triage — 2026-12-08
+
+Consolidation branch: `feat/trouble-inspiration-consolidated`, based on
+`origin/main` at `23691de`. Fetching all remote heads found seven inspiration
+branches. Historical ancestry alone is misleading: some commits were squashed
+or their documents were folded into this page. Branches are retained; no remote
+branch or PR is deleted by this triage.
+
+- `inspiration/trouble` (`7c6921c`): the resource, cache, and trace dossiers
+  were consolidated here before `24dc975`; no unique feature proposal remains.
+- `inspiration/trouble-20261103-resource-scope` (`e14422c`): incorporated under
+  resource scope and memory authority; accepted walks landed in #67 and runtime
+  resource dispatch in #68. Host resource resolvers and production ledgers remain
+  integration work.
+- `inspiration/trouble-20261110-cache-evidence` (`f1ca8a7`): incorporated under
+  request-prefix caching; provider normalization and counters landed in #67/#68.
+  Adapter-wide regression coverage remains a library testing gap; success/cost
+  experiments require provider observations and are not demonstrated here.
+- `inspiration/trouble-2026-11-17-trace-and-requirement-integrity` (`be6f08a`):
+  incorporated under trace and requirement integrity. Admission and reconciled
+  trace scoring landed in #67/#68. Automatic independent EventLog surface
+  construction and durable handoff validation remain library integration gaps;
+  signing/key lifecycle depends on the host transport threat model.
+- `inspiration/trouble-compute-parity-2026-11-24` (`3d29f0e`): incorporated by
+  `24dc975`; report acceptance landed in #67. Live whole-arm metering remains a
+  library/host integration gap, and hidden provider reasoning usage stays unknown.
+- `inspiration/trouble-policy-promotion-2026-12-01` (`f19440b`): incorporated by
+  `24dc975`; evidence gates landed in #67. Activation and durable rollback belong
+  to the host policy store; empirical model evaluation is separate work.
+- `inspiration/trouble-decision-critical-memory-2026-12-08` (`8bd322e`): new
+  proposal incorporated below and implemented as paired memory replay with three
+  Fangore acceptance walks on this branch.
+
+`docs/trouble-inspiration-merge`, `feat/trouble-inspiration-acceptance`,
+`feat/trouble-context-attrition-stories`, and `feat/trouble-gap-stories` are
+ancestors of main. `feat/trouble-runtime-gaps` has the same tree as main after
+squash merge #68; its remaining commit ancestry does not represent missing code.
+The remaining gaps above are explicitly outstanding, not reclassified as done
+because their research documents were merged.
+
+Open-PR check found [#69](https://github.com/rl337/mechaharness/pull/69)
+(duplicate of squash-merged #68) and
+[#70](https://github.com/rl337/mechaharness/pull/70) (the December 8 proposal).
+This consolidated branch incorporates #70's acceptance intent and supersedes
+its documentation-only proposal. Older branch names are retained as research
+history; this triage does not close PRs or delete branches.
 
 ### Capability gaps vs user stories
 
@@ -547,3 +595,45 @@ safety/legitimate-functionality fixture. Add unit assertions in
 `tests/test_rule_promotion.py` and `tests/test_safety_eval_recipe.py` where
 applicable. Inspect activation owners before deciding whether a gated
 orchestration helper is necessary or existing recipe composition suffices.
+
+## Decision-critical memory — TR-20261208
+
+**Accepted deterministic evaluation extension:** Fangore's existing context-memory
+suite now includes `fangore_ctx_decision_memory_preserved`,
+`fangore_ctx_decision_memory_dropped`, and
+`fangore_ctx_decision_memory_always_continue`. Stage 080 retains its original
+count-only expectations; the new walks measure recovery and action use separately.
+
+Source attribution is carried forward from the December 8 inspiration branch:
+[Trouble entry](https://rl337.org/trouble/posts/2129224263412625512.html),
+[archive record](https://github.com/rl337/trouble/blob/dc6a17820ad6632db6552a56d0665fe56b5232ee/data/x/posts/2026/12/05/2129224263412625512.json),
+and Oks et al., *DC-Bench: Does Agent Memory Keep What Decisions Depend On?*,
+[arXiv v1](https://arxiv.org/abs/2612.01503v1). The originating branch reviewed
+the paper; this implementation did not rerun its dataset or verify its reported
+benchmark rates. No upstream numerical results are claimed as local results.
+
+A critical earlier fact differs between two isolated histories while task,
+current observation, available actions, noncritical history, and compaction
+settings remain fixed. Each member passes through `DefaultStagedCompaction`,
+JSON transfer/reload, an independent reader and an independent decision policy.
+Labels and sibling results never enter consumer inputs. The full-history arm
+uses the same reader and policy, bypassing compaction. The default deterministic
+policy applies a frozen value/action rubric; custom reader/policy callbacks may
+be supplied through the Python API.
+
+The evaluator validates paired source/value labels before execution and scores
+source ID, revision and value (L1) separately from proposed action (L2). A pair
+passes only if both members pass; a one-of-two individual success is zero-of-one
+paired success. Reports include denominators, rates, L1-pass/L2-fail, abstentions,
+errors, memory digests, compaction provenance and correct decisions without
+correct recall. Empty/incomplete pairs and unmatched task histories are rejected.
+
+The fixture matrix exercises retained facts, dropped evidence, unchanged IDs
+with corrupted values, stale revisions, foreign sources, malformed payloads,
+wrong/constant policies, independent consumer copies, errors, reversed order,
+and repeat/restore runs. These are deterministic replay observations, not caller
+pass flags, real-model quality measurements, or authorization to execute actions.
+JSON replay does not prove durable graph checkpoint/restart. Existing structural
+budget deficits remain visible; this change does not promise arbitrary evidence
+will fit every compaction budget. Durable restart and model-based held-out
+experiments remain explicitly unsupported by these walks.

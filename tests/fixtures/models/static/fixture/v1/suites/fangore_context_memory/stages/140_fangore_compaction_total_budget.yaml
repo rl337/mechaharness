@@ -1,0 +1,35 @@
+id: fangore_compaction_total_budget
+suite: fangore_context_memory
+persona: fangore
+title: Enforce total delivered context characters
+narrative: Fangore starts pass_through/mock and compacts a ten-character message with a three-character
+  total budget. He verifies the delivered representation fits the budget and discloses the reduction.
+implementation: context_compaction_staged resolves ContextCompactionStrategy via Config; DefaultStagedCompaction
+  enforces max_chars on delivered message content and returns out-of-band provenance.
+validation: Hard content and budget assertions; tests/test_context_compaction_contracts.py separately
+  covers distinct tool identities, structured overflow, zero budget and invalid limits.
+footnotes: []
+kind: user_story
+environment:
+  family: pass_through
+  backend: mock
+  filesystem:
+    type: temp
+steps:
+- do:
+    context_compaction_staged:
+      messages:
+      - role: user
+        content: '1234567890'
+      max_chars: 3
+complete:
+  expect:
+  - kind: equals
+    key: delivered_chars
+    value: 3
+  - kind: equals
+    key: messages[0].content
+    value: '123'
+  - kind: 'false'
+    key: delivery_complete
+cleanup: []

@@ -15,6 +15,7 @@ from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
+from pyiv.time import DateTimeService
 
 from mechaharness.capability_envelope import CapabilityEnvelope
 from mechaharness.core import events as core_events
@@ -120,6 +121,7 @@ class AbstractHarness(Completer):
         parent_agent_id: str | None = None,
         resource_ledger: list[dict[str, str]] | None = None,
         resource_authorization_epoch: str | None = None,
+        datetime_service: DateTimeService | None = None,
     ) -> None:
         self.inference = inference
         self.tools = tools
@@ -139,6 +141,7 @@ class AbstractHarness(Completer):
         # Optional MH-REALM-01 ledger; hosts assign or pass at construct time.
         self.resource_ledger = list(resource_ledger or [])
         self.resource_authorization_epoch = resource_authorization_epoch
+        self._datetime = datetime_service
         if config.subagent_tools:
             install_subagent_tools(self.tools, self.event_log, self.agent_id)
 
@@ -464,6 +467,7 @@ class AbstractHarness(Completer):
         *,
         run_id: str,
         cost: CostReport,
+        parent_node_id: str = "harness",
     ) -> list[ToolResult]:
         results: list[ToolResult] = []
         tool_modes = frozenset({ObserveBefore, ObserveAfter, Rewrite, Block, Replace})
@@ -490,9 +494,9 @@ class AbstractHarness(Completer):
                     "tool_name": effective_name,
                     "tool_call_id": call.id,
                     "arguments": effective_args,
-                    "parent_node_id": "harness",
-                    "component_id": f"harness/tool_call:{effective_name}:{call.id}",
-                    "execution_node_id": "harness",
+                    "parent_node_id": parent_node_id,
+                    "component_id": f"{parent_node_id}/tool_call:{effective_name}:{call.id}",
+                    "execution_node_id": parent_node_id,
                 },
                 run_id,
             )
@@ -504,7 +508,9 @@ class AbstractHarness(Completer):
                     is_error=True,
                 )
                 results.append(result)
-                self._emit_tool_result(result, run_id, name=effective_name)
+                self._emit_tool_result(
+                    result, run_id, name=effective_name, parent_node_id=parent_node_id
+                )
                 self._dispatch_lifecycle(
                     AfterTool,
                     run_id=run_id,
@@ -522,7 +528,9 @@ class AbstractHarness(Completer):
                     is_error=before.replace_is_error,
                 )
                 results.append(result)
-                self._emit_tool_result(result, run_id, name=effective_name)
+                self._emit_tool_result(
+                    result, run_id, name=effective_name, parent_node_id=parent_node_id
+                )
                 self._dispatch_lifecycle(
                     AfterTool,
                     run_id=run_id,
@@ -540,13 +548,35 @@ class AbstractHarness(Completer):
                     is_error=True,
                 )
                 results.append(result)
-                self._emit_tool_result(result, run_id, name=effective_name)
+                self._emit_tool_result(
+                    result, run_id, name=effective_name, parent_node_id=parent_node_id
+                )
                 continue
             tool = self.tools.get(effective_name)
             if tool.grants:
                 self.environment.assert_compatible(required_grants=tool.grants)
                 if any(grant_key(g).startswith("core:media.") for g in tool.grants):
                     self.environment.assert_compatible(require_media=True)
+            issue = (
+                self.capability_envelope.authority_issue(
+                    required_grants=tool.grants,
+                    tool_name=tool.name,
+                    now=self._datetime.now_utc() if self._datetime is not None else None,
+                )
+                if self.capability_envelope is not None
+                else None
+            )
+            if issue is not None:
+                result = ToolResult(
+                    tool_call_id=call.id,
+                    content=f"Permission denied for {tool.name}: {issue}",
+                    is_error=True,
+                )
+                results.append(result)
+                self._emit_tool_result(
+                    result, run_id, name=tool.name, parent_node_id=parent_node_id
+                )
+                continue
             if not self.access.allows(
                 tool.grants,
                 tool_name=tool.name,
@@ -561,15 +591,13 @@ class AbstractHarness(Completer):
                     is_error=True,
                 )
                 results.append(result)
-                self._emit_tool_result(result, run_id, name=tool.name)
+                self._emit_tool_result(
+                    result, run_id, name=tool.name, parent_node_id=parent_node_id
+                )
                 continue
             resource_id = effective_args.get("resource_id")
             operation = effective_args.get("operation")
-            if (
-                self.resource_ledger
-                and resource_id
-                and operation
-            ):
+            if self.resource_ledger and resource_id and operation:
                 from mechaharness.resource_effect_revalidation import (
                     revalidate_resource_effect,
                 )
@@ -586,13 +614,14 @@ class AbstractHarness(Completer):
                     result = ToolResult(
                         tool_call_id=call.id,
                         content=(
-                            f"Permission denied for {tool.name}: "
-                            f"resource_scope:{bound['reason']}"
+                            f"Permission denied for {tool.name}: resource_scope:{bound['reason']}"
                         ),
                         is_error=True,
                     )
                     results.append(result)
-                    self._emit_tool_result(result, run_id, name=tool.name)
+                    self._emit_tool_result(
+                        result, run_id, name=tool.name, parent_node_id=parent_node_id
+                    )
                     continue
             result = await self.tools.execute(effective_name, effective_args, call.id)
             cost.add(
@@ -605,7 +634,7 @@ class AbstractHarness(Completer):
                 )
             )
             results.append(result)
-            self._emit_tool_result(result, run_id, name=tool.name)
+            self._emit_tool_result(result, run_id, name=tool.name, parent_node_id=parent_node_id)
             self._dispatch_lifecycle(
                 AfterTool,
                 run_id=run_id,
@@ -617,7 +646,9 @@ class AbstractHarness(Completer):
             )
         return results
 
-    def _emit_tool_result(self, result: ToolResult, run_id: str, *, name: str) -> None:
+    def _emit_tool_result(
+        self, result: ToolResult, run_id: str, *, name: str, parent_node_id: str = "harness"
+    ) -> None:
         self._emit(
             core_events.ToolResult,
             {
@@ -626,9 +657,9 @@ class AbstractHarness(Completer):
                 "tool_call_id": result.tool_call_id,
                 "is_error": result.is_error,
                 "content": result.content,
-                "parent_node_id": "harness",
-                "component_id": f"harness/tool_result:{name}:{result.tool_call_id}",
-                "execution_node_id": "harness",
+                "parent_node_id": parent_node_id,
+                "component_id": f"{parent_node_id}/tool_result:{name}:{result.tool_call_id}",
+                "execution_node_id": parent_node_id,
             },
             run_id,
         )
@@ -640,10 +671,7 @@ class AbstractHarness(Completer):
         apply schema-aware S1 delivery so truncated JSON cannot silently pass.
         """
         content = result.content
-        if (
-            self.config.tool_result_max_chars is not None
-            or self.config.tool_result_required_fields
-        ):
+        if self.config.tool_result_max_chars is not None or self.config.tool_result_required_fields:
             from mechaharness.structured_tool_delivery import (
                 deliver_structured_tool_content,
             )
@@ -666,10 +694,7 @@ class AbstractHarness(Completer):
             )
             content = delivery["delivered_content"]
             if delivery["deficit"]:
-                content = (
-                    f"[structured_deficit omitted={delivery['omitted_fields']}] "
-                    f"{content}"
-                )
+                content = f"[structured_deficit omitted={delivery['omitted_fields']}] {content}"
         return ChatMessage(
             role=Role.TOOL,
             content=content,

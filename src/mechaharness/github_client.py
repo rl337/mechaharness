@@ -11,22 +11,18 @@ import asyncio
 import concurrent.futures
 import json
 import re
-import urllib.error
-import urllib.request
 from abc import ABC, abstractmethod
 from typing import Any
+from urllib.parse import urljoin, urlsplit
 
 from pyiv.http import AsyncHttpClient
 
 from mechaharness.coding_git import CodingGitResult
 from mechaharness.github_connection import GitHubConnectionConfig
+from mechaharness.github_log_transport import GitHubLogTransport
 
-_OWNER_REPO_SSH = re.compile(
-    r"git@[^:]+:(?P<owner>[^/]+)/(?P<repo>[^/]+?)(?:\.git)?\s*$"
-)
-_OWNER_REPO_HTTPS = re.compile(
-    r"https?://[^/]+/(?P<owner>[^/]+)/(?P<repo>[^/]+?)(?:\.git)?\s*$"
-)
+_OWNER_REPO_SSH = re.compile(r"git@[^:]+:(?P<owner>[^/]+)/(?P<repo>[^/]+?)(?:\.git)?\s*$")
+_OWNER_REPO_HTTPS = re.compile(r"https?://[^/]+/(?P<owner>[^/]+)/(?P<repo>[^/]+?)(?:\.git)?\s*$")
 # Actions UI URLs: .../actions/runs/<run_id>/job/<job_id>
 _JOB_ID_FROM_DETAILS = re.compile(r"/job/(?P<job_id>\d+)(?:\b|/|$)")
 
@@ -77,9 +73,11 @@ class HttpGitHubClient(GitHubClient):
         self,
         connection: GitHubConnectionConfig,
         client: AsyncHttpClient,
+        log_transport: GitHubLogTransport | None = None,
     ) -> None:
         self._connection = connection
         self._client = client
+        self._log_transport = log_transport
 
     def create_pull_request(
         self,
@@ -93,9 +91,7 @@ class HttpGitHubClient(GitHubClient):
         draft: bool = False,
     ) -> CodingGitResult:
         if not self._connection.enabled():
-            return CodingGitResult(
-                ok=False, error="GitHubConnectionConfig has no token"
-            )
+            return CodingGitResult(ok=False, error="GitHubConnectionConfig has no token")
         title_text = (title or "").strip()
         if not title_text:
             return CodingGitResult(ok=False, error="title required")
@@ -161,19 +157,13 @@ class HttpGitHubClient(GitHubClient):
         ref: str,
     ) -> CodingGitResult:
         if not self._connection.enabled():
-            return CodingGitResult(
-                ok=False, error="GitHubConnectionConfig has no token"
-            )
+            return CodingGitResult(ok=False, error="GitHubConnectionConfig has no token")
         owner_t = (owner or "").strip()
         repo_t = (repo or "").strip()
         ref_t = (ref or "").strip()
         if not owner_t or not repo_t or not ref_t:
-            return CodingGitResult(
-                ok=False, error="owner, repo, and ref are required"
-            )
-        url = self._connection.endpoint(
-            f"/repos/{owner_t}/{repo_t}/commits/{ref_t}/check-runs"
-        )
+            return CodingGitResult(ok=False, error="owner, repo, and ref are required")
+        url = self._connection.endpoint(f"/repos/{owner_t}/{repo_t}/commits/{ref_t}/check-runs")
         try:
             response = _run_sync(
                 self._client.request(
@@ -214,9 +204,7 @@ class HttpGitHubClient(GitHubClient):
                 "html_url": r.get("html_url"),
                 "details_url": details,
             }
-            job_id = job_id_from_details_url(
-                details if isinstance(details, str) else None
-            )
+            job_id = job_id_from_details_url(details if isinstance(details, str) else None)
             if job_id is not None:
                 entry["job_id"] = job_id
             summary.append(entry)
@@ -250,75 +238,67 @@ class HttpGitHubClient(GitHubClient):
         max_bytes: int = 120_000,
     ) -> CodingGitResult:
         if not self._connection.enabled():
-            return CodingGitResult(
-                ok=False, error="GitHubConnectionConfig has no token"
-            )
+            return CodingGitResult(ok=False, error="GitHubConnectionConfig has no token")
         owner_t = (owner or "").strip()
         repo_t = (repo or "").strip()
         job = str(job_id or "").strip()
         if not owner_t or not repo_t or not job:
-            return CodingGitResult(
-                ok=False, error="owner, repo, and job_id are required"
-            )
-        url = self._connection.endpoint(
-            f"/repos/{owner_t}/{repo_t}/actions/jobs/{job}/logs"
-        )
+            return CodingGitResult(ok=False, error="owner, repo, and job_id are required")
+        url = self._connection.endpoint(f"/repos/{owner_t}/{repo_t}/actions/jobs/{job}/logs")
+        if self._log_transport is None:
+            return CodingGitResult(ok=False, error="GitHubLogTransport is not bound")
+        if max_bytes < 0:
+            raise ValueError("max_bytes must be nonnegative")
+        headers = self._connection.headers()
         try:
-            status, headers, body = _http_no_redirect(
-                "GET",
-                url,
-                headers=self._connection.headers(),
-                timeout=self._connection.timeout_seconds,
-            )
-        except Exception as exc:  # noqa: BLE001
+            for hop in range(6):
+                response = self._log_transport.get(
+                    url,
+                    headers=headers,
+                    timeout=self._connection.timeout_seconds,
+                    max_bytes=max_bytes,
+                )
+                if response.status not in {301, 302, 303, 307, 308}:
+                    break
+                location = next(
+                    (v for k, v in response.headers.items() if k.lower() == "location"), None
+                )
+                if location is None or hop == 5:
+                    return CodingGitResult(ok=False, error="invalid or excessive log redirects")
+                raw_target = urlsplit(location)
+                target = urlsplit(urljoin(url, location))
+                if (
+                    target.scheme != "https"
+                    or not target.hostname
+                    or target.username is not None
+                    or target.password is not None
+                    or (raw_target.scheme and not raw_target.hostname)
+                ):
+                    return CodingGitResult(ok=False, error="invalid HTTPS log redirect target")
+                url = target.geturl()
+                # Signed download URLs never receive API credentials, including
+                # any later redirect back to the API origin.
+                headers = {"Accept": "application/octet-stream"}
+        except Exception as exc:
             return CodingGitResult(ok=False, error=str(exc))
-        location = headers.get("Location") or headers.get("location")
-        if status in {301, 302, 307, 308} and location:
-            try:
-                response = _run_sync(
-                    self._client.request(
-                        "GET",
-                        str(location),
-                        headers={"Accept": "application/octet-stream"},
-                        timeout=self._connection.timeout_seconds,
-                    )
-                )
-            except Exception as exc:  # noqa: BLE001
-                return CodingGitResult(ok=False, error=str(exc))
-            status = int(getattr(response, "status_code", 0) or 0)
-            text = _response_text(response)
-        else:
-            text = (
-                body.decode("utf-8", errors="replace")
-                if isinstance(body, bytes)
-                else str(body)
-            )
-            if status != 200:
-                return CodingGitResult(
-                    ok=False,
-                    returncode=status,
-                    stdout=text[-8000:],
-                    error=f"GitHub API HTTP {status}",
-                )
-        if status != 200:
+        text = response.body[:max_bytes].decode("utf-8", errors="replace")
+        if response.status != 200:
             return CodingGitResult(
                 ok=False,
-                returncode=status,
-                stdout=text[-8000:],
-                error=f"GitHub API HTTP {status}",
+                returncode=response.status,
+                stdout=text,
+                error=f"GitHub API HTTP {response.status}",
             )
-        limit = max(4_000, int(max_bytes))
-        truncated = text[-limit:]
         return CodingGitResult(
             ok=True,
-            returncode=status,
-            stdout=truncated,
+            returncode=response.status,
+            stdout=text,
             extra={
                 "owner": owner_t,
                 "repo": repo_t,
                 "job_id": job,
-                "bytes": len(text),
-                "truncated": len(text) > limit,
+                "bytes": len(response.body),
+                "truncated": response.truncated or len(response.body) > max_bytes,
             },
         )
 
@@ -396,10 +376,7 @@ class RecordingGitHubClient(GitHubClient):
                     "status": "completed",
                     "conclusion": "failure",
                     "html_url": "https://example.test/checks/1",
-                    "details_url": (
-                        "https://github.com/acme/demo/actions/runs/1/"
-                        f"job/{job_id}"
-                    ),
+                    "details_url": (f"https://github.com/acme/demo/actions/runs/1/job/{job_id}"),
                 }
             ]
         self._check_runs = list(check_runs)
@@ -459,9 +436,7 @@ class RecordingGitHubClient(GitHubClient):
             entry = dict(r)
             details = entry.get("details_url")
             if "job_id" not in entry:
-                job_id = job_id_from_details_url(
-                    details if isinstance(details, str) else None
-                )
+                job_id = job_id_from_details_url(details if isinstance(details, str) else None)
                 if job_id is not None:
                     entry["job_id"] = job_id
             summary.append(entry)
@@ -547,43 +522,6 @@ def _run_sync(awaitable: Any) -> Any:
         return asyncio.run(awaitable)
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         return pool.submit(lambda: asyncio.run(awaitable)).result()
-
-
-def _http_no_redirect(
-    method: str,
-    url: str,
-    *,
-    headers: dict[str, str],
-    timeout: float,
-) -> tuple[int, dict[str, str], bytes]:
-    """HTTP request that does not follow redirects (capture ``Location``)."""
-
-    class _NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(
-            self,
-            req: urllib.request.Request,
-            fp: Any,
-            code: int,
-            msg: str,
-            headers: Any,
-            newurl: str,
-        ) -> urllib.request.Request | None:
-            del req, fp, code, msg, headers, newurl
-            return None
-
-    request = urllib.request.Request(url, method=method.upper(), headers=dict(headers))
-    opener = urllib.request.build_opener(_NoRedirect)
-    try:
-        with opener.open(request, timeout=float(timeout)) as response:
-            return (
-                int(response.getcode()),
-                {k: v for k, v in response.headers.items()},
-                response.read(),
-            )
-    except urllib.error.HTTPError as exc:
-        body = exc.read() if hasattr(exc, "read") else b""
-        hdrs = dict(exc.headers.items()) if exc.headers else {}
-        return int(exc.code), hdrs, body or b""
 
 
 __all__ = [

@@ -1,0 +1,13 @@
+{
+  "id": "recipe_charged_tool_error",
+  "mode": "recipe",
+  "tool_error": true,
+  "expect": {
+    "status": "failed",
+    "calls": 1,
+    "requests": 1,
+    "budget_spent": 2.0,
+    "priced_units": 2
+  },
+  "description": "Component accounting and host ownership: recipe_charged_tool_error"
+}

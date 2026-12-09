@@ -64,3 +64,14 @@ periodically so agents see current guidance.
 
 See also [Dependency injection](./dependency-injection.md) and
 [Inspiration primitives](../reference/inspiration-primitives.md).
+
+The usage skill also documents the `context_decision_memory` diagnostic and
+`mechaharness.decision_memory` callbacks: compare paired recall and action
+correctness without passing labels to consumers. Serialized replay does not
+establish durable checkpoint recovery or authorize effects; see
+[paired memory replay](../api/research_helpers.rst).
+
+The usage skill also covers runtime collaborator ownership, reason connection
+configuration, Config-bound compaction, and the separate no-redirect GitHub log
+transport. See [runtime ownership contracts](../reference/runtime-ownership.md)
+when updating vendored copies after these API changes.

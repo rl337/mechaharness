@@ -1,0 +1,16 @@
+{
+  "id": "missing_host",
+  "description": "Reject invalid redirect authority before any signed download",
+  "replies": [
+    {
+      "status": 302,
+      "headers": {
+        "Location": "https:///"
+      }
+    }
+  ],
+  "expect": {
+    "ok": false,
+    "calls": 1
+  }
+}

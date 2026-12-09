@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
 from pyiv.http import MemoryAsyncHttpClient
 
 from mechaharness.github_client import (
@@ -111,33 +110,31 @@ def test_http_github_client_list_check_runs() -> None:
     assert result.extra["failed"][0]["job_id"] == "9001"
 
 
-def test_http_github_client_get_workflow_job_logs(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import mechaharness.github_client as github_client_mod
+def test_http_github_client_get_workflow_job_logs() -> None:
+    from mechaharness.github_log_transport import GitHubLogResponse, GitHubLogTransport
 
-    def _fake_no_redirect(method, url, *, headers, timeout):  # noqa: ANN001
-        del method, headers, timeout
-        assert url.endswith("/actions/jobs/99/logs")
-        return (302, {"Location": "https://signed.example.test/logs.bin"}, b"")
+    class Logs(GitHubLogTransport):
+        def __init__(self):
+            self.calls = []
 
-    monkeypatch.setattr(github_client_mod, "_http_no_redirect", _fake_no_redirect)
-    client = MemoryAsyncHttpClient()
-    client.add(
-        "GET",
-        "https://signed.example.test/logs.bin",
-        body=b"Step: Run checks\nE   TypeError: boom\n",
-        status_code=200,
-    )
+        def get(self, url, *, headers, timeout, max_bytes):
+            self.calls.append((url, headers, max_bytes))
+            if len(self.calls) == 1:
+                return GitHubLogResponse(
+                    302, {"Location": "https://signed.example.test/logs.bin"}, b""
+                )
+            return GitHubLogResponse(200, {}, b"Step: Run checks\nE   TypeError: boom\n")
+
+    transport = Logs()
     github = HttpGitHubClient(
-        connection=GitHubConnectionConfig(token="test-token"),
-        client=client,
+        GitHubConnectionConfig(token="test-token"), MemoryAsyncHttpClient(), log_transport=transport
     )
-    result = github.get_workflow_job_logs(
-        owner="acme", repo="demo", job_id=99, max_bytes=10_000
-    )
+    result = github.get_workflow_job_logs(owner="acme", repo="demo", job_id=99, max_bytes=100)
     assert result.ok
     assert "TypeError" in result.stdout
+    assert "Authorization" in transport.calls[0][1]
+    assert "Authorization" not in transport.calls[1][1]
+    assert all(call[2] == 100 for call in transport.calls)
 
 
 def test_http_github_client_requires_token() -> None:

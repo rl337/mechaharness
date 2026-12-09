@@ -19,6 +19,8 @@ from copy import copy
 from pathlib import Path
 from typing import Any
 
+from pyiv.process import Environment
+
 from mechaharness.budget import BudgetPolicy
 from mechaharness.capability_envelope import CapabilityEnvelope
 from mechaharness.coding_workspace_checkpoint import restore_edit
@@ -127,6 +129,7 @@ class ProjectCodingLocalWork(GeneratorLocalWork):
         event_log: Any | None = None,
         access_control: AccessControl | None = None,
         isolated_process: bool = False,
+        environment: Environment | None = None,
     ) -> None:
         self._tools = tools
         self._complete = complete
@@ -139,6 +142,7 @@ class ProjectCodingLocalWork(GeneratorLocalWork):
         self._event_log = event_log
         self._access_control = access_control
         self._isolated_process = isolated_process
+        self._environment = environment
         self._edits: dict[str, tuple[bytes | None, bytes | None]] = {}
         self._written_files: list[str] = []
         self._checks: list[dict[str, Any]] = []
@@ -224,7 +228,7 @@ class ProjectCodingLocalWork(GeneratorLocalWork):
             max_repair_rounds=int(
                 (record.inputs or {}).get("max_repair_rounds", 6)
             ),
-            inference_timeout_s=inference_timeout_seconds(),
+            inference_timeout_s=inference_timeout_seconds(self._environment),
             answered_decompose=has_answered_decompose(
                 list(record.guidance_history)
             ),
@@ -911,6 +915,8 @@ class ProjectCodingLocalWork(GeneratorLocalWork):
         loop_runner = ConversationalToolLoopRunner(
             complete=measured_complete,
             dispatch_tool=dispatch_tool,
+            environment=self._environment,
+            recover_without_tool_calls=True,
             on_progress=on_progress,
         )
         max_iterations = int(

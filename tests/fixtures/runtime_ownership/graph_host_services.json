@@ -1,0 +1,11 @@
+{
+  "id": "graph_host_services",
+  "mode": "graph",
+  "filesystem": true,
+  "expect": {
+    "shared_log": true,
+    "has_graph_events": true,
+    "filesystem_shared": true
+  },
+  "description": "Host-owned runtime acceptance: graph_host_services"
+}

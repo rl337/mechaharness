@@ -15,10 +15,11 @@ Env (not Settings):
 from __future__ import annotations
 
 import asyncio
-import os
 import time
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
+
+from pyiv.process import Environment, OsEnvironment
 
 T = TypeVar("T")
 
@@ -29,10 +30,11 @@ class InferenceTimeoutError(TimeoutError):
     """Completer / inference awaitable exceeded the configured ceiling."""
 
 
-def inference_timeout_seconds() -> float:
+def inference_timeout_seconds(environment: Environment | None = None) -> float:
     """Hard ceiling for one Completer round (seconds)."""
+    env = environment if environment is not None else OsEnvironment()
     for key in ("MECHA_INFERENCE_TIMEOUT_SECONDS", "MECHA_HTTP_TIMEOUT_SECONDS"):
-        raw = (os.environ.get(key) or "").strip()
+        raw = (env.get(key) or "").strip()
         if raw:
             try:
                 value = float(raw)
@@ -43,9 +45,10 @@ def inference_timeout_seconds() -> float:
     return 180.0
 
 
-def inference_progress_tick_seconds() -> float:
+def inference_progress_tick_seconds(environment: Environment | None = None) -> float:
     """Seconds between in-flight progress ticks (minimum 1s)."""
-    raw = (os.environ.get("MECHA_INFERENCE_PROGRESS_TICK_SECONDS") or "5").strip()
+    env = environment if environment is not None else OsEnvironment()
+    raw = (env.get("MECHA_INFERENCE_PROGRESS_TICK_SECONDS") or "5").strip()
     try:
         value = float(raw)
     except ValueError:
@@ -59,6 +62,7 @@ async def await_while_running(
     timeout_seconds: float | None = None,
     tick_seconds: float | None = None,
     on_tick: TickFn | None = None,
+    environment: Environment | None = None,
 ) -> T:
     """Await *awaitable*, ticking only while it is still pending.
 
@@ -68,12 +72,12 @@ async def await_while_running(
     timeout = (
         float(timeout_seconds)
         if timeout_seconds is not None
-        else inference_timeout_seconds()
+        else inference_timeout_seconds(environment)
     )
     tick = (
         float(tick_seconds)
         if tick_seconds is not None
-        else inference_progress_tick_seconds()
+        else inference_progress_tick_seconds(environment)
     )
     if timeout <= 0:
         raise InferenceTimeoutError("inference timeout_seconds must be positive")

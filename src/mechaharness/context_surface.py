@@ -8,7 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mechaharness.anchor_evidence import AnchorEvidence, AnchorRequirement, anchors_satisfied
 from mechaharness.authority_admission import review_admission
-from mechaharness.context_compaction import CompactionInput, DefaultStagedCompaction
+from mechaharness.context_compaction import (
+    CompactionInput,
+    ContextCompactionStrategy,
+    DefaultStagedCompaction,
+)
 from mechaharness.context_experiments import (
     ContextCompiler,
     CtxFlags,
@@ -24,6 +28,7 @@ from mechaharness.context_experiments import (
 )
 from mechaharness.context_layers import GraphSharedState, project_node_context
 from mechaharness.context_provider import StaticContextProvider
+from mechaharness.decision_memory import DecisionMemoryParams, evaluate_decision_memory
 from mechaharness.instruction_component import InstructionCatalog, InstructionComponent
 from mechaharness.request_prefix import classify_prefix_change, prefix_snapshot
 from mechaharness.requirement_manifest import verify_requirement_manifest
@@ -207,16 +212,28 @@ def run_context_layers_project(inputs: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_context_compaction_staged(inputs: dict[str, Any]) -> dict[str, Any]:
+def run_context_compaction_staged(
+    inputs: dict[str, Any],
+    *,
+    strategy: ContextCompactionStrategy | None = None,
+) -> dict[str, Any]:
     kwargs: dict[str, Any] = {"messages": list(inputs.get("messages") or [])}
     if inputs.get("required_fields") is not None:
         kwargs["required_fields"] = [str(f) for f in inputs["required_fields"]]
     if inputs.get("distill_max_chars") is not None:
-        kwargs["distill_max_chars"] = int(inputs["distill_max_chars"])
+        kwargs["distill_max_chars"] = inputs["distill_max_chars"]
     if inputs.get("max_messages") is not None:
-        kwargs["max_messages"] = int(inputs["max_messages"])
-    result = DefaultStagedCompaction().compact(CompactionInput(**kwargs))
+        kwargs["max_messages"] = inputs["max_messages"]
+    if inputs.get("max_chars") is not None:
+        kwargs["max_chars"] = inputs["max_chars"]
+    result = (strategy if strategy is not None else DefaultStagedCompaction()).compact(
+        CompactionInput(**kwargs)
+    )
     return {
+        "messages": result.messages,
+        "message_count": len(result.messages),
+        "delivered_chars": result.provenance.get("delivered_chars"),
+        "delivery_complete": result.provenance.get("delivery_complete", False),
         "discarded_classes": result.discarded_classes,
         "structured_deficits": result.provenance.get("structured_deficits") or [],
     }
@@ -386,6 +403,9 @@ def run_requirement_manifest_verify(inputs: dict[str, Any]) -> dict[str, Any]:
 
 
 CONTEXT_MANAGEMENT_HANDLERS: dict[str, Any] = {
+    "context_decision_memory": lambda inputs: evaluate_decision_memory(
+        DecisionMemoryParams.model_validate(inputs)
+    ),
     "context_compiler_deficit": run_context_compiler_deficit,
     "context_observation_chain": run_context_observation_chain,
     "derived_memory": run_derived_memory,
@@ -409,6 +429,7 @@ CONTEXT_MANAGEMENT_HANDLERS: dict[str, Any] = {
 __all__ = ["CONTEXT_MANAGEMENT_HANDLERS", "ContextManagementParams"]
 
 CONTEXT_PARAMETER_MODELS: dict[str, type[BaseModel]] = {
+    "context_decision_memory": DecisionMemoryParams,
     "repo_topology": RepoTopologyParams,
     "context_observation_chain": ObservationChainParams,
     "derived_memory": DerivedMemoryParams,

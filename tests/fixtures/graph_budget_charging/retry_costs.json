@@ -1,0 +1,20 @@
+{
+  "id": "retry_costs",
+  "description": "Shared graph ledger contract: retry_costs",
+  "attempts": [
+    {
+      "cost_units": 2,
+      "precharged_cost_units": 1,
+      "fail": true
+    },
+    {
+      "cost_units": 2,
+      "precharged_cost_units": 1
+    }
+  ],
+  "fallback": 9,
+  "expect": {
+    "spent": 4,
+    "calls": 2
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "api_error",
+  "description": "Injected no-redirect log contract: api_error",
+  "replies": [
+    {
+      "status": 403,
+      "body": "denied"
+    }
+  ],
+  "max_bytes": 100,
+  "expect": {
+    "ok": false,
+    "calls": 1
+  }
+}

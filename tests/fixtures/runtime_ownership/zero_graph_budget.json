@@ -1,0 +1,10 @@
+{
+  "id": "zero_graph_budget",
+  "mode": "graph",
+  "limit": 0,
+  "expect": {
+    "requests": 0,
+    "status": "failed"
+  },
+  "description": "Host-owned runtime acceptance: zero_graph_budget"
+}
